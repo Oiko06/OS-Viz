@@ -19,10 +19,18 @@ form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:
 @media(max-width:790px){.grid{grid-template-columns:1fr}article{padding:16px}nav button{padding:8px 10px}nav{display:grid;grid-template-columns:1fr 1fr}header{padding-bottom:12px}main{padding-top:12px}.task{gap:6px}#clock{font-size:42px}}
 #finance label:has(input[type=date]){flex-basis:160px}
 #finance input[type=date]{padding:10px 6px}
+
+#tabs{flex-wrap:wrap}#car .grid,#classes .grid{grid-template-columns:1.28fr 1fr}
+#drive label:not(.wide),#classes label:not(.wide),#serviceForm label{flex-basis:160px}
+#tripOutput .line{padding:10px 0;border-bottom:1px solid #ffffff26;font-variant-numeric:tabular-nums}
+.weekday{padding:12px 0;border-bottom:1px solid #dde5e1}
+.weekday small{display:block;margin:4px 0}.slot,.urgent{padding:10px 14px;margin:9px 0;border-radius:6px;border-left:4px solid #23755f;background:#eef5f1}
+.urgent{border-color:#b05021;background:#fff2e4;color:#893815}
+@media(max-width:850px){#car .grid,#classes .grid{grid-template-columns:1fr}#tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}#tabs button{white-space:nowrap}#classes .grid>.stack:last-child{grid-row:1}}
 </style>
 <header><div class="logo"><i>✓</i> Η μέρα μου</div><a href="https://oiko06.github.io/OS-Viz/">Εργαστήριο CPU ↗</a></header>
 <main><div class="line"><h1 id="today"></h1><small id="status">Αποθήκευση σε αυτόν τον browser</small></div>
-<nav id="tabs"><button>Εργασίες</button><button>Πλάνο 7 ημερών</button><button>Βαθμοί</button><button>Κοινά έξοδα</button><button>Χρήματα</button></nav>
+<nav id="tabs"><button>Εργασίες</button><button>Πλάνο 7 ημερών</button><button>Βαθμοί</button><button>Κοινά έξοδα</button><button>Χρήματα</button><button>Αυτοκίνητο</button><button>Σχολή</button></nav>
 <section class="grid"><div class="stack">
 <article><h2 id="formTitle">Νέα εκκρεμότητα</h2>
 <form id="newTask"><label class="wide">Τι έχεις να κάνεις;<input id="taskName" required maxlength="100" placeholder="π.χ. Λειτουργικά Συστήματα · ασκήσεις RR"></label>
@@ -63,6 +71,52 @@ form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:
 <small>Άφησε τη λήξη κενή για αυτόματη ανανέωση. Αν αλλάξει η τιμή, κλείσε την παλιά περίοδο και πρόσθεσε τη νέα.</small><div id="subscriptions"></div></article>
 <article><h2>Πού πήγαν τα χρήματα</h2><div id="breakdown"></div></article>
 </div>
+</section>
+
+<section hidden id="car">
+<div class="line"><h2>Κόστος μετακίνησης</h2><small>Καύσιμα · Διόδια · Λειτουργικά έξοδα</small></div>
+<div class="grid"><div class="stack">
+<article><form id="drive">
+<label class="wide">Διαδρομή<input name="name" maxlength="60" placeholder="π.χ. Πάτρα προς Μέγαρα" required></label>
+<label>Χλμ. μετάβασης<input name="km" type="number" step=".1" min=".1" max="20000" required></label>
+<label>Σκέλη<select name="legs"><option value="2">Με επιστροφή</option><option value="1">Απλή</option></select></label>
+<label>Άτομα με οδηγό<input name="n" type="number" min="1" max="99" value="1" required></label>
+<label>Κατανάλωση (L/100 km)<input name="rate" type="number" step=".01" min=".01" max="100" required></label>
+<label>Τιμή (€/L)<input name="price" type="number" min=".001" max="20" step=".001" required></label>
+<label>Διόδια ανά σκέλος (€)<input name="toll" type="number" min="0" max="10000" step=".01" value="0" required></label>
+<label>Στάθμευση συνολικά (€)<input name="park" type="number" min="0" max="10000" step=".01" value="0" required></label>
+<label>Φθορά (€/km)<input name="wear" type="number" min="0" max="10" step=".001" value="0" required></label>
+<label>Διαδρομές / μήνα<input name="times" type="number" min="1" max="100" value="1" required></label>
+<button type="button" id="measured" disabled>Χρήση μέτρησης</button><button class="primary">Αποθήκευση σεναρίου</button></form>
+<small>Η επιστροφή διπλασιάζει απόσταση και διόδια. Η φθορά είναι δική σου εκτίμηση και δεν χρεώνεται στους επιβάτες.</small></article>
+<article><h2>Σύγκριση διαδρομών</h2><div id="routes"></div></article>
+<article><h2>Ημερολόγιο ανεφοδιασμών</h2>
+<p>Ξεκίνα με γεμάτο ρεζερβουάρ. Στην επόμενη πλήρωση μετράνε όλα τα λίτρα που πρόσθεσες μετά την πρώτη, μαζί με τα ενδιάμεσα γεμίσματα.</p>
+<form id="fuel"><label>Χιλιομετρητής<input name="km" type="number" min="0" max="9999999" required></label><label>Λίτρα<input name="litres" type="number" step=".001" min=".001" max="500" required></label><label>Ρεζερβουάρ<select name="full"><option value="1">Πλήρες</option><option value="0">Μερικό</option></select></label><button>Καταχώριση</button></form>
+<div class="hint" id="measuredInfo"></div><div id="fuelRows"></div></article>
+</div><div class="stack">
+<article class="hero"><small>Άμεσα έξοδα διαδρομής</small><strong id="tripTotal">—</strong><div id="tripOutput"></div></article>
+<article><h2>Συντήρηση και λήξεις</h2><label>Τρέχουσα ένδειξη (km)<input id="odo" type="number" min="0" max="9999999"></label>
+<div id="maintenance"></div><form id="serviceForm"><label class="wide">Υποχρέωση<input name="name" list="kinds" maxlength="60" required placeholder="π.χ. ΚΤΕΟ"></label><datalist id="kinds"><option>ΚΤΕΟ</option><option>Ασφάλεια</option><option>Service</option><option>Αλλαγή λαδιών</option></datalist>
+<label>Ημερομηνία<input name="date" type="date" min="2000-01-01" max="2099-12-31"></label><label>Όριο km<input name="km" type="number" min="1" max="9999999"></label><button class="primary">Προσθήκη</button></form>
+<small>Εισάγεις εσύ τα όρια. Εμφανίζεται ένδειξη εντός της εφαρμογής αν απομένουν έως 30 ημέρες ή 1.000 km.</small></article>
+</div></div></section>
+<section hidden id="classes">
+<div class="line"><h2>Ωρολόγιο πρόγραμμα</h2><div class="actions"><button id="backWeek" aria-label="Προηγούμενη εβδομάδα">←</button><button id="nowWeek">Σήμερα</button><button id="nextWeek" aria-label="Επόμενη εβδομάδα">→</button></div></div>
+<article class="hero"><h2 id="weekRange"></h2><div id="weekStats"></div></article>
+<div class="grid" style="margin-top:16px"><div class="stack"><article id="agenda"></article></div>
+<div class="stack"><article><h2 id="classTitle">Προσθήκη μαθήματος</h2>
+<form id="courseForm">
+<label class="wide">Μάθημα<input name="name" required maxlength="80"></label>
+<label>Τύπος<select name="type"><option>Θεωρία</option><option>Εργαστήριο</option><option>Φροντιστήριο</option><option>Μελέτη</option></select></label>
+<label>Αίθουσα / τμήμα<input name="room" maxlength="60" placeholder="π.χ. Τ01"></label>
+<label class="wide">Πρώτη συνάντηση<input type="date" name="date" required min="2000-01-01" max="2099-12-31"></label>
+<label>Από<input name="from" type="time" required></label><label>Έως<input name="to" type="time" required></label>
+<label>Επανάληψη<select name="repeat"><option value="7">Εβδομαδιαία</option><option value="14">Ανά 2 εβδομάδες</option><option value="0">Μία φορά</option></select></label>
+<label>Λήξη επανάληψης<input type="date" name="last" min="2000-01-01" max="2099-12-31"></label>
+<button class="primary" id="submitCourse">Προσθήκη</button><button type="button" id="cancelCourse" hidden>Άκυρο</button></form>
+<p><small>Η πρώτη συνάντηση ορίζει την ημέρα και την αφετηρία της επανάληψης. Οι ώρες είναι τοπικές.</small></p><button id="exportWeek">Εξαγωγή εβδομάδας .ics</button></article>
+<article><h2>Όλες οι καταχωρίσεις</h2><div id="courseRows"></div></article></div></div>
 </section>
 
 </main><footer><span>Τοπικά δεδομένα · Χωρίς λογαριασμό ή αυτόματο συγχρονισμό</span><div class="actions"><button id="backup">Αντίγραφο JSON</button><label class="file">Επαναφορά JSON<input type="file" id="restore" accept=".json" hidden></label></div></footer><div hidden id="toast" role="status"></div>
@@ -120,16 +174,58 @@ function validMoney(m){
  Array.isArray(m.subs)&&m.subs.every(x=>text(x.name)&&x.name.trim()&&date(x.start)&&(x.until===''||date(x.until)&&x.until>=x.start)&&[1,12].includes(x.cycle)&&cents(x.cents)&&x.cents>0)
 }
 
+function trip(x){
+ const km=x.km*x.legs,litres=km*x.rate/100,fuel=Math.round(litres*x.price*100),fees=Math.round(100*(x.legs*x.toll+x.park)),cash=fuel+fees
+ return {km,litres,fuel,fees,cash,each:Math.floor(cash/x.n),extra:cash%x.n,full:cash+Math.round(km*x.wear*100)}
+}
+function efficiency(entries){
+ const rows=entries.slice().sort((a,b)=>a.km-b.km),first=rows.findIndex(x=>x.full),last=rows.findLastIndex(x=>x.full)
+ if(first<0||last<=first)return null
+ const km=rows[last].km-rows[first].km
+ return {km,rate:100*rows.slice(first+1,last+1).reduce((s,x)=>s+x.litres,0)/km}
+}
+const shiftDay=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)
+const diffDay=(a,b)=>(Date.parse(a)-Date.parse(b))/86400000
+const minute=t=>Number(t.slice(0,2))*60+Number(t.slice(3))
+function scheduleDay(rows,date){
+ const active=rows.filter(x=>date>=x.date&&date<=x.last&&(date===x.date||x.repeat&&diffDay(date,x.date)%x.repeat===0)).sort((a,b)=>a.from.localeCompare(b.from))
+ let end=0,total=0,gap=0,conflicts=0
+ const slots=active.map((x,i)=>{
+  const a=minute(x.from),b=minute(x.to),free=i?Math.max(0,a-end):0
+  if(a<end)conflicts++
+  gap+=free;total+=Math.max(0,b-Math.max(a,end));end=Math.max(b,end)
+  return {...x,free,collision:active.some((y,j)=>j!==i&&x.from<y.to&&x.to>y.from)}
+ })
+ return {slots,total,gap,conflicts}
+}
+function validTools(v){
+ const range=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
+ const txt=(x,n)=>typeof x==='string'&&x.length<=n
+ const day=x=>/^20\d\d-\d\d-\d\d$/.test(x)&&shiftDay(x,0)===x
+ const time=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x)
+ return v&&['courses','fuel','routes','service'].every(k=>Array.isArray(v[k])&&v[k].length<=5000)&&range(v.odo,0,9999999)&&
+ v.courses.every(x=>txt(x.name,80)&&txt(x.type,40)&&txt(x.room,60)&&day(x.date)&&day(x.last)&&x.last>=x.date&&time(x.from)&&time(x.to)&&x.from<x.to&&[0,7,14].includes(x.repeat))&&
+ v.fuel.every(x=>range(x.km,0,9999999)&&range(x.litres,.001,500)&&[0,1].includes(x.full))&&new Set(v.fuel.map(x=>x.km)).size===v.fuel.length&&
+ v.service.every(x=>txt(x.name,60)&&(x.date===''||day(x.date))&&range(x.km,0,9999999))&&
+ v.routes.every(x=>txt(x.name,60)&&[1,2].includes(x.legs)&&Number.isInteger(x.n)&&range(x.n,1,99)&&range(x.km,.1,20000)&&range(x.rate,.01,100)&&range(x.price,.001,20)&&range(x.toll,0,10000)&&range(x.park,0,10000)&&range(x.wear,0,10)&&range(x.times,1,100))
+}
+
 </script>
 <script>
 const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v,sections=[...document.querySelectorAll('section')],tabs=[...$('tabs').children]
 function tab(i){sections.forEach((s,j)=>{s.hidden=i!==j;tabs[j].setAttribute('aria-pressed',String(i===j))})}
-tabs.forEach((b,i)=>b.onclick=()=>{tab(i);history.replaceState(null,'',i===4?'#money':location.pathname+location.search)});tab(location.hash==='#money'?4:0);$('toPlan').onclick=()=>tab(1)
-const key='oiko06.daily.v1',empty={money:{limits:{},entries:[],subs:[]},tasks:[],grades:[],people:[],bills:[],budget:120}
+const anchors=['tasks','plan','grades','shared','money','car','classes']
+function selectView(i){tab(i);tabs[i].scrollIntoView({block:'nearest',inline:'nearest'})}
+tabs.forEach((b,i)=>b.onclick=()=>{location.hash=anchors[i];selectView(i)})
+window.onhashchange=()=>selectView(Math.max(0,anchors.indexOf(location.hash.slice(1))))
+$('toPlan').onclick=()=>tabs[1].click()
+const key='oiko06.daily.v1',empty={tools:{courses:[],routes:[],odo:0,fuel:[],service:[]},money:{limits:{},entries:[],subs:[]},tasks:[],grades:[],people:[],bills:[],budget:120}
 let db=structuredClone(empty),edit=null,timeout
 const str=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n
 const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 function valid(d){
+ if(d&&d.tools===undefined)d.tools=structuredClone(empty.tools)
+ if(!d||!validTools(d.tools))return false
  if(d && d.money===undefined)d.money=structuredClone(empty.money)
  if(!d||!validMoney(d.money))return false
  return d&&['tasks','grades','people','bills'].every(k=>Array.isArray(d[k])&&d[k].length<=5000)&&num(d.budget,1,960)&&Number.isInteger(d.budget)&&
@@ -165,7 +261,7 @@ $('budget').oninput=e=>{if(e.target.value&&e.target.checkValidity()){db.budget=+
 $('budget').onchange=()=>$('budget').value=db.budget
 let currentDay
 function render(){
- currentDay=iso(dateAt(0));moneyView();set('today',dateAt(0).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'}))
+ currentDay=iso(dateAt(0));moneyView();drawCar();drawWeek();set('today',dateAt(0).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'}))
  const ordered=db.tasks.slice().sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)),open=ordered.filter(x=>!x.done)
  const done=db.tasks.length-open.length
  set('remaining',mins(open.reduce((s,t)=>s+t.mins,0)));set('count',done+' από '+ordered.length+' ολοκληρώθηκαν');$('progress').value=done/(ordered.length||1)
@@ -219,7 +315,7 @@ $('backup').onclick=()=>download('daily-'+currentDay+'.json',JSON.stringify(db),
 $('restore').onchange=async e=>{
  try{const file=e.target.files[0];if(!file||file.size>3000000)throw Error()
  const d=JSON.parse(await file.text());if(!valid(d))throw Error()
- if(confirm('Να αντικατασταθούν τα τρέχοντα δεδομένα με το αντίγραφο;')){db=d;clearForm();resetTimer();$('budget').value=d.budget;save()}}
+ if(confirm('Να αντικατασταθούν τα τρέχοντα δεδομένα με το αντίγραφο;')){db=d;clearForm();clearCourse();loadMonth();resetTimer();$('budget').value=d.budget;save()}}
  catch{toast('Μη έγκυρο αρχείο αντιγράφου.')}finally{e.target.value=''}
 }
 $('calendar').onclick=()=>{
@@ -229,9 +325,12 @@ $('calendar').onclick=()=>{
  lines.push('BEGIN:VEVENT','UID:'+t.id+'@os-viz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+t.date.replaceAll('-',''),'SUMMARY:'+title,'END:VEVENT')
  }
  lines.push('END:VCALENDAR','')
+ writeCalendar(lines,'deadlines.ics')
+}
+function writeCalendar(lines,file){
  const enc=new TextEncoder()
  const folded=lines.map(line=>{let out='',len=0;for(const c of line){const n=enc.encode(c).length;if(len+n>74){out+='\r\n ';len=1}out+=c;len+=n}return out})
- download('deadlines.ics',folded.join('\r\n'),'text/calendar')
+ download(file,folded.join('\r\n'),'text/calendar')
 }
 let end=0,left=1500000,job=''
 function resetTimer(){end=0;left=+$('interval').value*60000;job='';$('focusJob').disabled=false;set('timerNote','');set('run','Έναρξη');tick()}
@@ -334,5 +433,111 @@ function moneyView(){
 }
 $('month').value=iso(dateAt(0)).slice(0,7)
 
-calc();render();loadMonth();setInterval(tick,400)
+let offsetWeek=0,editCourse=null
+const valuesOf=(id,numeric)=>Object.fromEntries(Array.from(new FormData($(id)),([k,v])=>[k,numeric.includes(k)?Number(v):v.trim()]))
+const driveInput=()=>valuesOf('drive',['km','legs','price','n','toll','rate','times','wear','park'])
+function drawTrip(){
+ const x=driveInput()
+ set('tripOutput','');set('tripTotal','—')
+ if(Array.from($('drive').querySelectorAll('input[type=number]')).some(e=>!e.checkValidity()))return set('tripOutput','Συμπλήρωσε χιλιόμετρα, κατανάλωση και τιμή καυσίμου.')
+ const t=trip(x)
+ set('tripTotal',euros(t.cash))
+ for(const [a,b] of [['Απόσταση',Number(t.km.toFixed(1))+' km'],['Καύσιμο',t.litres.toFixed(2)+' L · '+euros(t.fuel)],['Διόδια και στάθμευση',euros(t.fees)],['Ανά άτομο',euros(t.each)],['Με φθορά',euros(t.full)],['Κόστος ανά km',(t.full/100/t.km).toFixed(3)+' €'],['Μήνας με φθορά',euros(t.full*x.times)]]){
+  const line=el('div','');line.className='line';line.append(el('span',a),el('b',b));$('tripOutput').append(line)
+ }
+ if(t.extra)$('tripOutput').append(el('small','Για ακριβή μοιρασιά, '+t.extra+' άτομα πληρώνουν επιπλέον 0,01 € το καθένα.'))
+}
+$('drive').oninput=drawTrip
+$('drive').onsubmit=e=>{e.preventDefault();const x=driveInput();if(!x.name)return;db.tools.routes.unshift(x);save()}
+$('fuel').onsubmit=e=>{
+ e.preventDefault();const x=valuesOf('fuel',['km','litres','full'])
+ if(db.tools.fuel.some(y=>x.km===y.km))return toast('Υπάρχει ήδη ανεφοδιασμός σε αυτή την ένδειξη.')
+ db.tools.fuel.push(x);db.tools.odo=Math.max(db.tools.odo,x.km);e.target.reset();save()
+}
+$('measured').onclick=()=>{$('drive').elements.rate.value=efficiency(db.tools.fuel).rate.toFixed(2);drawTrip()}
+$('odo').onchange=e=>{if(e.target.checkValidity()){db.tools.odo=+e.target.value;save()}}
+$('serviceForm').onsubmit=e=>{
+ e.preventDefault();const x=valuesOf('serviceForm',['km'])
+ if(!x.name||!(x.km||x.date))return toast('Συμπλήρωσε όνομα και τουλάχιστον ένα όριο.')
+ db.tools.service.push(x);e.target.reset();save()
+}
+function drawCar(){
+ const v=db.tools
+ for(const id of ['routes','maintenance','fuelRows'])set(id,'')
+ $('odo').value=v.odo||''
+ const measure=efficiency(v.fuel)
+ $('measured').disabled=!measure
+ set('measuredInfo',measure?measure.rate.toFixed(2)+' L/100 km σε '+measure.km+' km από πλήρωση σε πλήρωση.':'Χρειάζονται δύο πλήρη γεμίσματα σε διαφορετικές ενδείξεις.')
+ for(const x of v.fuel.slice().sort((a,b)=>b.km-a.km))item('fuelRows',x.km+' km',x.litres+' L · '+(x.full?'Πλήρες':'Μερικό'),()=>v.fuel.splice(v.fuel.indexOf(x),1))
+ if(!v.routes.length)set('routes','Αποθήκευσε δύο σενάρια για να συγκρίνεις το κόστος τους με φθορά.')
+ const sorted=v.routes.slice().sort((a,b)=>trip(a).full-trip(b).full)
+ sorted.forEach((x,i)=>{
+  const t=trip(x),r=item('routes',x.name+' · '+euros(t.full),Number(t.km.toFixed(1))+' km · '+euros(t.cash)+' άμεσα'+(i?' · +'+euros(t.full-trip(sorted[0]).full):''),()=>v.routes.splice(v.routes.indexOf(x),1))
+  r.lastChild.before(button('Φόρτωση',()=>{for(const k of ['name','km','rate','price','n','times','wear','toll','park','legs'])$('drive').elements[k].value=x[k];drawTrip();$('drive').scrollIntoView()}))
+ })
+ for(const x of v.service){
+  const d=x.date?diffDay(x.date,currentDay):Infinity,k=x.km&&v.odo?x.km-v.odo:Infinity
+  const info=[]
+  if(x.date)info.push(shortDate(x.date)+' · '+(d<0?'πέρασαν '+(-d)+' ημέρες':d===0?'σήμερα':'σε '+d+' ημέρες'))
+  if(x.km)info.push(x.km+' km · '+(!v.odo?'δώσε τρέχουσα ένδειξη':k<0?'υπέρβαση '+(-k)+' km':'απομένουν '+k+' km'))
+  const r=item('maintenance',x.name,info.join(' / '),()=>v.service.splice(v.service.indexOf(x),1))
+  if(d<=30||k<=1000)r.classList.add('urgent')
+ }
+ drawTrip()
+}
+function monday(){return shiftDay(currentDay,offsetWeek*7-(new Date(currentDay).getUTCDay()+6)%7)}
+function weekRows(){return Array.from({length:7},(_,i)=>{const date=shiftDay(monday(),i);return {date,...scheduleDay(db.tools.courses,date)}})}
+function clearCourse(){
+ editCourse=null;$('courseForm').reset();$('courseForm').elements.date.value=offsetWeek?monday():currentDay
+ $('cancelCourse').hidden=true;set('submitCourse','Προσθήκη');set('classTitle','Προσθήκη μαθήματος')
+}
+$('cancelCourse').onclick=clearCourse
+$('courseForm').onsubmit=e=>{
+ e.preventDefault();const x=valuesOf('courseForm',['repeat'])
+ if(!x.repeat)x.last=x.date
+ if(!x.name||x.from>=x.to||x.last<x.date)return toast('Έλεγξε τίτλο, ώρες και ημερομηνία λήξης της επανάληψης.')
+ if(editCourse)Object.assign(editCourse,x);else db.tools.courses.push(x)
+ offsetWeek=Math.floor(diffDay(x.date,shiftDay(monday(),-offsetWeek*7))/7)
+ clearCourse();save()
+}
+for(const [id,n] of [['backWeek',-1],['nowWeek',0],['nextWeek',1]])$(id).onclick=()=>{offsetWeek=n?offsetWeek+n:0;drawWeek()}
+function drawWeek(){
+ const week=weekRows(),v=db.tools.courses
+ set('weekRange',shortDate(week[0].date)+' – '+shortDate(week[6].date))
+ const count=week.reduce((s,d)=>s+d.slots.length,0)
+ const sum=k=>week.reduce((s,d)=>s+d[k],0)
+ set('weekStats',count+' συναντήσεις · '+mins(sum('total'))+' παρουσία · '+mins(sum('gap'))+' κενά · '+sum('conflicts')+(sum('conflicts')===1?' επικάλυψη':' επικαλύψεις'))
+ $('exportWeek').disabled=!count
+ set('agenda','');set('courseRows','')
+ for(const d of week){
+  const box=el('div','');box.className='weekday'
+  box.append(el('b',fmt(new Date(d.date+'T12:00:00'))+(d.date===currentDay?' · Σήμερα':'')))
+  if(!d.slots.length)box.append(el('small','Χωρίς μάθημα'))
+  for(const x of d.slots){
+   if(x.free)box.append(el('small','Κενό '+mins(x.free)))
+   const panel=el('div','');panel.className=x.collision?'slot urgent':'slot'
+   panel.append(el('b',x.from+' – '+x.to+'   '+x.name),el('small',[x.type,x.room,x.collision?'Επικάλυψη':''].filter(Boolean).join(' · ')))
+   box.append(panel)
+  }
+  $('agenda').append(box)
+ }
+ for(const x of v){
+  const r=item('courseRows',x.name+' · '+x.from,[x.type,x.room,shortDate(x.date),x.repeat?'ανά '+x.repeat+' ημέρες έως '+shortDate(x.last):''].filter(Boolean).join(' · '),()=>{if(editCourse===x)clearCourse();v.splice(v.indexOf(x),1)})
+  r.lastChild.before(button('Αλλαγή',()=>{
+   editCourse=x;for(const k of ['name','room','type','date','from','to','repeat','last'])$('courseForm').elements[k].value=x[k]
+   set('classTitle','Αλλαγή σειράς μαθημάτων');set('submitCourse','Αποθήκευση');$('cancelCourse').hidden=false;$('courseForm').elements.name.focus()
+  }))
+ }
+}
+$('exportWeek').onclick=()=>{
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OS-Viz//Classes//EL']
+ const escape=s=>s.replace(/[\r\n]/g,' ').replace(/[\\;,]/g,c=>'\\'+c)
+ for(const d of weekRows())for(const [i,x] of d.slots.entries()){
+  const time=t=>d.date.replaceAll('-','')+'T'+t.replace(':','')+'00'
+  lines.push('BEGIN:VEVENT','UID:'+time(x.from)+'-'+i+'-'+encodeURIComponent(x.name)+'@os-viz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+time(x.from),'DTEND:'+time(x.to),'SUMMARY:'+escape(x.name+' · '+x.type),'LOCATION:'+escape(x.room),'END:VEVENT')
+ }
+ lines.push('END:VCALENDAR','');writeCalendar(lines,'classes-'+monday()+'.ics')
+}
+
+calc();render();loadMonth();clearCourse();window.onhashchange();setInterval(tick,400)
 </script></html>

@@ -4,6 +4,12 @@
 
 ## Η μέρα μου · Student planner
 
+[Car costs](https://oiko06.github.io/OS-Viz/daily.html#car) · [Weekly timetable](https://oiko06.github.io/OS-Viz/daily.html#classes)
+
+Compare trip scenarios using one-way distance, tolls, fuel and parking. Passenger shares exclude the optional wear estimate. Fuel economy uses all refills after the first full tank through the last full tank. Enter your own maintenance dates and odometer thresholds. Reminders appear in the app only.
+
+Course meetings can repeat weekly or every other week from the first class through the inclusive end date. Overlapping classes are flagged and counted only once in teaching time. Export the displayed week as an ICS file in local time. No university or vehicle data is fetched automatically.
+
 [Open the budget tab](https://oiko06.github.io/OS-Viz/daily.html#money) to enter the full monthly allowance, a savings target and individual expenses. The remaining balance reserves the entire month's subscriptions and is divided by the remaining calendar days including today, rounded down to cents. Record only your own share of a shared expense. Do not enter a subscription again as an expense.
 
 Monthly and yearly renewals use the original billing day, capped at the last day of shorter months. The optional end date is inclusive. Editing a subscription changes its historical projections too. To retain previous prices, end the old period and add a new one. These are local projections, with no background alerts or bank connection.
