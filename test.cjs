@@ -41,3 +41,20 @@ for(let n=2;n<10;n++)for(let amount=1;amount<=1000;amount++){
  assert.equal(transfers.reduce((s,t)=>s+t.cents,0),amount-Math.ceil(amount/n))
 }
 console.log('Planner, grade and cost checks passed')
+const {due,report,validMoney}=require('node:vm').runInNewContext(daily.split('<script id="logic">')[1].split('</script>')[0]+';({due,report,validMoney})')
+const monthly={name:'Music',start:'2026-01-31',cycle:1,until:'',cents:999}
+const yearly={...monthly,cycle:12,start:'2024-02-29'}
+assert.equal(due(monthly,'2027-02'),'2027-02-28')
+assert.equal(due(monthly,'2028-02'),'2028-02-29')
+assert.equal(due(monthly,'2028-03'),'2028-03-31')
+assert.equal(due(yearly,'2027-02'),'2027-02-28')
+assert.equal(due(yearly,'2027-03'),null)
+assert.equal(due({...monthly,until:'2027-02-25'},'2027-02'),null)
+const money={limits:{'2026-12':{amount:60000,reserve:5000}},entries:[{date:'2026-12-01',cents:2050,category:'Food',memo:''}],subs:[monthly,yearly]}
+assert.ok(validMoney(money))
+assert.equal(report(money,'2026-12','2026-12-22').perDay,5195)
+assert.equal(report(money,'2026-12','2026-12-31').perDay,51951)
+assert.equal(report(money,'2027-01','2026-12-31').spent,0)
+money.limits['2026-12'].amount=1
+assert.equal(report(money,'2026-12','2026-12-22').perDay,0)
+console.log('Budget and renewal checks passed')

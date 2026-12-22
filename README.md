@@ -4,6 +4,10 @@
 
 ## Η μέρα μου · Student planner
 
+[Open the budget tab](https://oiko06.github.io/OS-Viz/daily.html#money) to enter the full monthly allowance, a savings target and individual expenses. The remaining balance reserves the entire month's subscriptions and is divided by the remaining calendar days including today, rounded down to cents. Record only your own share of a shared expense. Do not enter a subscription again as an expense.
+
+Monthly and yearly renewals use the original billing day, capped at the last day of shorter months. The optional end date is inclusive. Editing a subscription changes its historical projections too. To retain previous prices, end the old period and add a new one. These are local projections, with no background alerts or bank connection.
+
 Open **daily.html** for the Greek student dashboard. Enter the minutes remaining on each assignment and its due date. Set your daily budget in the seven-day plan. The planner schedules by earliest deadline first, including the due day, and flags late work. The focus timer needs the page to stay open. Calendar export creates all-day deadlines, not a live subscription.
 
 The grades tab calculates an ECTS-weighted average and the minimum exam mark for a target grade. Shared expenses are split in integer cents. Any remainder goes to the first participants in entry order.

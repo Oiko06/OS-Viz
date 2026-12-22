@@ -17,10 +17,12 @@ form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:
 #clock{font-size:52px;line-height:1.25}progress{width:100%;accent-color:#54976e}.notice{color:#9e3f1e;font-size:14px}.hint{padding:14px;border-radius:12px;background:#f2f6ec;margin-top:12px}.num{font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}footer{font-size:13px}footer button,.file{font-size:13px}#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#142f29;color:white;border-radius:12px;padding:12px;z-index:5}
 @media(max-width:790px){.grid{grid-template-columns:1fr}article{padding:16px}nav button{padding:8px 10px}nav{display:grid;grid-template-columns:1fr 1fr}header{padding-bottom:12px}main{padding-top:12px}.task{gap:6px}#clock{font-size:42px}}
+#finance label:has(input[type=date]){flex-basis:160px}
+#finance input[type=date]{padding:10px 6px}
 </style>
 <header><div class="logo"><i>✓</i> Η μέρα μου</div><a href="https://oiko06.github.io/OS-Viz/">Εργαστήριο CPU ↗</a></header>
 <main><div class="line"><h1 id="today"></h1><small id="status">Αποθήκευση σε αυτόν τον browser</small></div>
-<nav id="tabs"><button>Εργασίες</button><button>Πλάνο 7 ημερών</button><button>Βαθμοί</button><button>Κοινά έξοδα</button></nav>
+<nav id="tabs"><button>Εργασίες</button><button>Πλάνο 7 ημερών</button><button>Βαθμοί</button><button>Κοινά έξοδα</button><button>Χρήματα</button></nav>
 <section class="grid"><div class="stack">
 <article><h2 id="formTitle">Νέα εκκρεμότητα</h2>
 <form id="newTask"><label class="wide">Τι έχεις να κάνεις;<input id="taskName" required maxlength="100" placeholder="π.χ. Λειτουργικά Συστήματα · ασκήσεις RR"></label>
@@ -42,6 +44,27 @@ form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:
 <form id="people"><label>Όνομα<input id="person" required maxlength="35" placeholder="π.χ. Εγώ"></label><button>Προσθήκη ατόμου</button></form><div id="members"></div></article>
 <article><h2>Νέο έξοδο</h2><form id="costs"><label class="wide">Περιγραφή<input id="reason" maxlength="70" required placeholder="π.χ. Σούπερ μάρκετ"></label><label>Πλήρωσε<select required id="payer"></select></label><label>Ποσό (€)<input type="number" required min=".01" max="999999" step=".01" id="amount"></label><button class="primary" id="pay">Προσθήκη</button></form><div id="bills"></div></article></div>
 <div class="stack"><article class="hero"><small>Συνολικά έξοδα</small><strong id="total"></strong><p id="share"></p></article><article><h2>Ποιος πληρώνει ποιον</h2><div id="settle"></div><button id="copy">Αντιγραφή σύνοψης</button></article></div></section>
+<section hidden class="grid" id="finance">
+<div class="stack">
+<article class="hero">
+<div class="line"><h2>Μηνιαίο πλάνο</h2><input aria-label="Μήνας" id="month" type="month" min="2000-01" max="2099-12" style="width:auto;color:#153f38"></div>
+<small id="dailyLabel">Διαθέσιμα ανά ημέρα</small><strong id="allowance"></strong><p id="explain"></p>
+<div class="line"><div>Έξοδα<br><b id="spent"></b></div><div>Συνδρομές<br><b id="fixed"></b></div><div>Υπόλοιπο<br><b id="balance"></b></div></div>
+<progress id="usage" max="1" value="0" style="margin-top:16px"></progress>
+</article>
+<article><form id="limits"><label>Ποσό μήνα (€)<input id="limit" type="number" step=".01" min="0" max="999999" placeholder="π.χ. 600" required></label><label>Στην άκρη (€)<input id="reserve" type="number" step=".01" min="0" max="999999" value="0" required></label><button class="primary">Αποθήκευση</button></form>
+<small>Βάλε το ποσό που είχες στην αρχή του μήνα. Αφαιρούνται τα έξοδα, οι συνδρομές του μήνα και όσα θέλεις να κρατήσεις στην άκρη. Στις ημέρες μετράει και η σημερινή.</small></article>
+<article><h2>Προσωπικά έξοδα</h2><form id="expense"><label>Ποσό (€)<input id="price" type="number" min=".01" max="999999" step=".01" required></label><label>Κατηγορία<select id="category"><option>Φαγητό</option><option>Σούπερ μάρκετ</option><option>Μετακινήσεις</option><option>Σπίτι</option><option>Σχολή</option><option>Έξοδος</option><option>Άλλο</option></select></label><label>Ημερομηνία<input type="date" id="when" required></label><label>Σημείωση<input maxlength="60" id="memo" placeholder="προαιρετικά"></label><button id="saveExpense" class="primary">Προσθήκη</button><button type="button" id="stopEdit" hidden>Άκυρο</button></form>
+<p><small>Οι συνδρομές υπολογίζονται χωριστά. Από τα κοινά έξοδα καταχώρισε εδώ μόνο το μερίδιό σου.</small></p><div id="history"></div></article>
+</div>
+<div class="stack">
+<article><h2>Συνδρομές μήνα</h2><div id="upcoming"></div><div class="hint" id="nextBill"></div><small>Οι χρεώσεις είναι προγραμματισμένες εκτιμήσεις. Η εφαρμογή δεν ελέγχει τραπεζικούς λογαριασμούς.</small></article>
+<article><h2>Νέα συνδρομή</h2><form id="subscription"><label class="wide">Υπηρεσία<input id="service" maxlength="60" required placeholder="π.χ. Spotify"></label><label>Ποσό χρέωσης (€)<input id="fee" type="number" step=".01" min=".01" max="999999" required></label><label>Κάθε<select id="cycle"><option value="1">Μήνα</option><option value="12">Έτος</option></select></label><label>Πρώτη χρέωση<input id="start" type="date" min="2000-01-01" max="2099-12-31" required></label><label>Τελευταία ενεργή ημέρα<input id="until" type="date" min="2000-01-01" max="2099-12-31"></label><button class="primary" id="saveSub">Προσθήκη</button><button type="button" id="cancelSub" hidden>Άκυρο</button></form>
+<small>Άφησε τη λήξη κενή για αυτόματη ανανέωση. Αν αλλάξει η τιμή, κλείσε την παλιά περίοδο και πρόσθεσε τη νέα.</small><div id="subscriptions"></div></article>
+<article><h2>Πού πήγαν τα χρήματα</h2><div id="breakdown"></div></article>
+</div>
+</section>
+
 </main><footer><span>Τοπικά δεδομένα · Χωρίς λογαριασμό ή αυτόματο συγχρονισμό</span><div class="actions"><button id="backup">Αντίγραφο JSON</button><label class="file">Επαναφορά JSON<input type="file" id="restore" accept=".json" hidden></label></div></footer><div hidden id="toast" role="status"></div>
 <script id="logic">
 function plan(tasks,days,limit){
@@ -71,16 +94,44 @@ function split(names,bills){
  return {total,transfers}
 }
 function target(cw,pct,goal){return Math.max(0,Math.ceil((goal*100-cw*pct)*100/(100-pct)-1e-8)/100)}
+function monthEnd(month){
+ return new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10)
+}
+function due(s,month){
+ if(s.cycle===12&&s.start.slice(5,7)!==month.slice(5))return null
+ const day=[month+'-'+s.start.slice(-2),monthEnd(month)].sort()[0]
+ return day>=s.start&&(!s.until||day<=s.until)?day:null
+}
+function report(data,month,today){
+ const entries=data.entries.filter(x=>x.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date))
+ const charges=data.subs.map(s=>({...s,date:due(s,month)})).filter(s=>s.date).sort((a,b)=>a.date.localeCompare(b.date))
+ const sum=arr=>arr.reduce((v,x)=>v+x.cents,0)
+ const spent=sum(entries),fixed=sum(charges),limit=data.limits[month]
+ const balance=limit?limit.amount-limit.reserve-spent-fixed:null
+ const days=month<today.slice(0,7)?0:+monthEnd(month).slice(-2)-(month===today.slice(0,7)?+today.slice(-2)-1:0)
+ return {entries,charges,spent,fixed,balance,days,perDay:days&&limit?Math.floor(Math.max(balance,0)/days):null}
+}
+function validMoney(m){
+ const cents=n=>Number.isInteger(n)&&n>=0&&n<=99999900
+ const date=v=>typeof v==='string'&&/^20\d\d-\d\d-\d\d$/.test(v)&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v
+ const text=v=>typeof v==='string'&&v.length<=60
+ return m&&m.limits&&typeof m.limits==='object'&&!Array.isArray(m.limits)&&Object.entries(m.limits).every(([k,l])=>date(k+'-01')&&cents(l.amount)&&cents(l.reserve))&&
+ Array.isArray(m.entries)&&m.entries.every(x=>date(x.date)&&text(x.memo)&&text(x.category)&&cents(x.cents)&&x.cents>0)&&
+ Array.isArray(m.subs)&&m.subs.every(x=>text(x.name)&&x.name.trim()&&date(x.start)&&(x.until===''||date(x.until)&&x.until>=x.start)&&[1,12].includes(x.cycle)&&cents(x.cents)&&x.cents>0)
+}
+
 </script>
 <script>
 const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v,sections=[...document.querySelectorAll('section')],tabs=[...$('tabs').children]
 function tab(i){sections.forEach((s,j)=>{s.hidden=i!==j;tabs[j].setAttribute('aria-pressed',String(i===j))})}
-tabs.forEach((b,i)=>b.onclick=()=>tab(i));tab(0);$('toPlan').onclick=()=>tab(1)
-const key='oiko06.daily.v1',empty={tasks:[],grades:[],people:[],bills:[],budget:120}
+tabs.forEach((b,i)=>b.onclick=()=>{tab(i);history.replaceState(null,'',i===4?'#money':location.pathname+location.search)});tab(location.hash==='#money'?4:0);$('toPlan').onclick=()=>tab(1)
+const key='oiko06.daily.v1',empty={money:{limits:{},entries:[],subs:[]},tasks:[],grades:[],people:[],bills:[],budget:120}
 let db=structuredClone(empty),edit=null,timeout
 const str=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n
 const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 function valid(d){
+ if(d && d.money===undefined)d.money=structuredClone(empty.money)
+ if(!d||!validMoney(d.money))return false
  return d&&['tasks','grades','people','bills'].every(k=>Array.isArray(d[k])&&d[k].length<=5000)&&num(d.budget,1,960)&&Number.isInteger(d.budget)&&
  d.tasks.every(t=>str(t.name,100)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&new Date(t.date+'T12:00:00Z').toISOString().slice(0,10)===t.date&&num(t.mins,1,10080)&&Number.isInteger(t.mins)&&typeof t.done==='boolean'&&/^[a-z0-9-]{1,60}$/i.test(t.id))&&new Set(d.tasks.map(x=>x.id)).size===d.tasks.length&&
  d.grades.every(g=>str(g.name,80)&&num(g.mark,0,10)&&num(g.weight,.1,60))&&d.people.every(x=>str(x,35))&&new Set(d.people).size===d.people.length&&d.bills.every(b=>str(b.name,70)&&d.people.includes(b.who)&&num(b.cents,1,99999900)&&Number.isInteger(b.cents))
@@ -114,7 +165,7 @@ $('budget').oninput=e=>{if(e.target.value&&e.target.checkValidity()){db.budget=+
 $('budget').onchange=()=>$('budget').value=db.budget
 let currentDay
 function render(){
- currentDay=iso(dateAt(0));set('today',dateAt(0).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'}))
+ currentDay=iso(dateAt(0));moneyView();set('today',dateAt(0).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'}))
  const ordered=db.tasks.slice().sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)),open=ordered.filter(x=>!x.done)
  const done=db.tasks.length-open.length
  set('remaining',mins(open.reduce((s,t)=>s+t.mins,0)));set('count',done+' από '+ordered.length+' ολοκληρώθηκαν');$('progress').value=done/(ordered.length||1)
@@ -196,5 +247,92 @@ function tick(){
 }
 $('run').onclick=()=>{if(end){tick();if(!end)return;end=0;set('run','Συνέχεια')}else{set('timerNote','');job=$('focusJob').value;$('focusJob').disabled=true;end=Date.now()+left;set('run','Παύση')}}
 $('interval').onchange=$('clearTimer').onclick=resetTimer
-calc();render();setInterval(tick,400)
+const centsOf=id=>Math.round(Number($(id).value)*100),shortDate=d=>d.split('-').reverse().join('/')
+let changing=null,editingSub=null
+function endExpense(){
+ changing=null;$('expense').reset()
+ const m=$('month').value
+ $('when').min=m+'-01';$('when').max=monthEnd(m)
+ $('when').value=currentDay.startsWith(m)?currentDay:m+'-01'
+ set('saveExpense','Προσθήκη');$('stopEdit').hidden=true
+}
+function endSub(){
+ editingSub=null;$('subscription').reset();$('start').value=currentDay
+ set('saveSub','Προσθήκη');$('cancelSub').hidden=true
+}
+function loadMonth(){
+ const m=$('month')
+ if(!m.value||!m.checkValidity())m.value=currentDay.slice(0,7)
+ const limit=db.money.limits[m.value]
+ $('limit').value=limit?.amount/100|| (limit?'0':'')
+ $('reserve').value=limit?limit.reserve/100:0
+ endExpense();endSub();moneyView()
+}
+$('month').onchange=loadMonth
+$('stopEdit').onclick=endExpense;$('cancelSub').onclick=endSub
+$('limits').onsubmit=e=>{
+ e.preventDefault();db.money.limits[$('month').value]={amount:centsOf('limit'),reserve:centsOf('reserve')};save();toast('Το πλάνο αποθηκεύτηκε.')
+}
+$('expense').onsubmit=e=>{
+ e.preventDefault()
+ const x={category:$('category').value,memo:$('memo').value.trim(),date:$('when').value,cents:centsOf('price')}
+ if(changing)Object.assign(changing,x);else db.money.entries.unshift(x)
+ endExpense();save()
+}
+$('subscription').onsubmit=e=>{
+ e.preventDefault()
+ const x={name:$('service').value.trim(),cycle:+$('cycle').value,start:$('start').value,until:$('until').value,cents:centsOf('fee')}
+ if(!x.name||x.until&&x.until<x.start)return toast('Έλεγξε το όνομα και τη σειρά των ημερομηνιών.')
+ if(db.money.subs.some(s=>s!==editingSub&&s.name.toLowerCase()===x.name.toLowerCase()&&s.start<=(x.until||'9999')&&x.start<=(s.until||'9999')))return toast('Η υπηρεσία υπάρχει ήδη σε αυτή την περίοδο.')
+ if(editingSub)Object.assign(editingSub,x);else db.money.subs.push(x)
+ endSub();save()
+}
+function moneyView(){
+ const m=$('month').value
+ if(!m||!$('month').checkValidity())return
+ const data=db.money,r=report(data,m,currentDay),limit=data.limits[m]
+ set('spent',euros(r.spent));set('fixed',euros(r.fixed))
+ set('balance',limit?euros(r.balance):'—')
+ set('dailyLabel',r.days?'Διαθέσιμα ανά ημέρα':'Τελικό υπόλοιπο')
+ set('allowance',!limit?'—':euros(r.days?r.perDay:r.balance))
+ set('explain',!limit?'Συμπλήρωσε το ποσό του μήνα για να δεις το ημερήσιο όριο.':r.balance<0?'Υπέρβαση πλάνου κατά '+euros(-r.balance):r.days?r.days+' ημέρες · στην άκρη '+euros(limit.reserve):'Ο μήνας έχει κλείσει.')
+ $('usage').value=limit?(limit.amount?1-r.balance/limit.amount:Number(r.balance<0)):0
+ for(const id of ['history','subscriptions','upcoming','breakdown'])set(id,'')
+ const totals=new Map()
+ for(const x of r.entries){
+  totals.set(x.category,(totals.get(x.category)||0)+x.cents)
+  const row=item('history',(x.memo||x.category)+' · '+euros(x.cents),shortDate(x.date)+' · '+x.category,()=>{if(changing===x)endExpense();data.entries.splice(data.entries.indexOf(x),1)})
+  row.lastChild.before(button('Αλλαγή',()=>{
+   changing=x;$('category').value=x.category;$('memo').value=x.memo;$('when').value=x.date;$('price').value=x.cents/100
+   set('saveExpense','Αποθήκευση');$('stopEdit').hidden=false;$('price').focus()
+  }))
+ }
+ if(r.fixed)totals.set('Συνδρομές',r.fixed)
+ if(!totals.size)set('breakdown','Δεν υπάρχουν καταχωρίσεις για αυτόν τον μήνα.')
+ for(const [name,n] of [...totals].sort((a,b)=>b[1]-a[1])){
+  const pct=n/(r.fixed+r.spent),row=item('breakdown',name+' · '+euros(n),Math.round(100*pct)+'%'),bar=document.createElement('progress')
+  bar.value=pct;bar.ariaLabel=name;row.append(bar)
+ }
+ for(const s of r.charges)item('upcoming',s.name+' · '+euros(s.cents),shortDate(s.date)+(s.date===currentDay?' · σήμερα':s.date<currentDay?' · πέρασε η ημερομηνία':''))
+ if(!r.charges.length)set('upcoming','Καμία χρέωση για αυτόν τον μήνα.')
+ const future=[]
+ for(const s of data.subs){
+  const first=s.start>currentDay?s.start:currentDay
+  for(let i=0;i<=12;i++){
+   const mon=new Date(Date.UTC(+first.slice(0,4),+first.slice(5,7)-1+i,1)).toISOString().slice(0,7)
+   const d=due(s,mon)
+   if(d&&d>=currentDay){future.push({d,s});break}
+  }
+  const row=item('subscriptions',s.name+' · '+euros(s.cents),(s.cycle===1?'Μηνιαία':'Ετήσια')+' από '+shortDate(s.start)+(s.until?' έως '+shortDate(s.until):''),()=>{if(editingSub===s)endSub();data.subs.splice(data.subs.indexOf(s),1)})
+  row.lastChild.before(button('Αλλαγή',()=>{
+   editingSub=s;$('service').value=s.name;$('fee').value=s.cents/100;$('start').value=s.start;$('until').value=s.until;$('cycle').value=s.cycle
+   set('saveSub','Αποθήκευση');$('cancelSub').hidden=false;$('service').focus()
+  }))
+ }
+ const next=future.sort((a,b)=>a.d.localeCompare(b.d))[0]
+ set('nextBill',next?'Επόμενη χρέωση από σήμερα · '+next.s.name+' · '+shortDate(next.d)+' · '+euros(next.s.cents):'Δεν έχεις επόμενη χρέωση.')
+}
+$('month').value=iso(dateAt(0)).slice(0,7)
+
+calc();render();loadMonth();setInterval(tick,400)
 </script></html>
