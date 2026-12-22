@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OS-Viz | CPU scheduling</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18233a;background:#f3f5f9;font:15px/1.5 system-ui,sans-serif}
+header{background:#15213a;color:white}header div,main{max-width:1180px;margin:auto;padding:20px 4%}
+header div,.flex,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+b{font-size:23px;letter-spacing:-1px}b i{color:#92dbc4;font-style:normal}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1px;margin:6px 0}p{margin:4px 0 18px;color:#52617a}h2{font-size:17px;margin:0 0 12px}
+section{border:1px solid #dfe4ed;border-radius:16px;background:white;padding:20px;min-width:0}article{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;margin:18px 0}
+button,input,select{font:inherit;border:1px solid #ccd5e2;border-radius:8px;padding:7px 11px;background:white;color:#243653}
+button,select{cursor:pointer}button:enabled:hover{border-color:#3552c5}button:disabled{opacity:.42;cursor:default}
+button[aria-pressed=true],#next{background:#354fc1;color:white;border-color:#354fc1}
+nav{justify-content:flex-start}label{margin-left:auto}input[type=number]{width:60px;padding:6px}input[type=range]{width:100%;accent-color:#354fc1}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;font-size:14px;padding:8px 4px;white-space:nowrap}th{font-size:12px;color:#52617a;font-weight:600}tr+tr{border-top:1px solid #edf0f6}td:first-child,th:first-child{text-align:left}
+.tag,.block{font-weight:650;border-radius:5px;padding:5px;color:#162338;background:var(--color)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.grid div{background:#f2f5fc;border-radius:10px;padding:12px;font-size:13px}.grid strong{display:block;font-size:22px}
+.scroll{overflow:auto;padding-bottom:6px}.track{display:flex;padding:5px 0 24px;margin:0 13px 0 4px;position:relative}
+.block{position:relative;font-size:13px;flex-shrink:0;text-align:center;padding:15px 0;border-right:2px solid white}
+.block small,.end{font:12px monospace;position:absolute;left:0;bottom:-20px}.end{left:100%;bottom:4px}.active{background:#ebefff}
+#state{min-height:44px;color:#3446a1;font-size:14px}#err{color:#ac3220}#compare{margin-bottom:20px}#help{margin:14px 0 0;font-size:14px}.bar{height:5px;background:#546bd7;border-radius:5px;margin:5px 0 0 auto}
+@media(max-width:850px){article{grid-template-columns:1fr}section{padding:14px}.grid div{padding:8px;font-size:12px}.grid strong{font-size:19px}label{margin:0}}
+</style>
+<header><div><b>OS<i> / </i>Viz</b><span>CPU Scheduling Lab</span><a href="daily.html" style="color:#bcf9df">Η μέρα μου ↗</a><button id="lang">English</button></div></header>
+<main><h1 id="title"></h1><p id="subtitle"></p>
+<nav id="modes"></nav>
+<article><section><h2 id="inputs"></h2><select id="example" aria-label="Scenario"></select>
+<table><thead id="head"></thead><tbody id="jobs"></tbody></table><div class="flex"><button id="add"></button><button id="reset"></button></div>
+<div role="alert" id="err"></div></section>
+<section><h2 id="chart"></h2><div class="scroll"><div id="timeline"></div></div>
+<div class="flex"><button id="prev">←</button><strong id="clock"></strong><button id="next"></button></div>
+<input type="range" min="0" value="0" id="time" aria-label="Time">
+<div id="state" aria-live="polite"></div><div class="grid" id="metrics"></div>
+<div class="scroll"><table id="details"></table></div></section></article>
+<section id="compare"><h2 id="comparison"></h2><div class="scroll"><table id="summary"></table></div><p id="help"></p></section>
+</main>
+<script id="scheduler">
+function schedule(input,mode,quantum=2){
+ if(!['FCFS','SJF','SRTF','RR'].includes(mode)||!Number.isInteger(quantum)||quantum<1||quantum>20||!input.length) throw Error('Invalid settings')
+ const jobs=input.map(([a,b],id)=>{
+  if(!Number.isInteger(a)||a<0||a>50||!Number.isInteger(b)||b<1||b>30)throw Error('Invalid job')
+  return {a,b,id,left:b}
+ })
+ const pending=jobs.slice().sort((x,y)=>x.a-y.a||x.id-y.id),ready=[],segments=[]
+ let t=0
+ function admit(){while(pending.length&&pending[0].a<=t)ready.push(pending.shift())}
+ while(pending.length||ready.length){
+  admit()
+  if(!ready.length){
+   segments.push({start:t,end:pending[0].a,id:-1})
+   t=pending[0].a
+   continue
+  }
+  if(mode==='SJF'||mode==='SRTF') ready.sort((x,y)=>x.left-y.left||x.a-y.a||x.id-y.id)
+  const job=ready.shift()
+  job.first??=t
+  const duration=Math.min(job.left,mode==='RR'?quantum:mode==='SRTF'?1:Infinity)
+  const last=segments.at(-1)
+  if(mode==='SRTF'&&last?.id===job.id)last.end+=duration
+  else segments.push({start:t,end:t+duration,id:job.id})
+  t+=duration
+  job.left-=duration
+  admit()
+  if(job.left) ready.push(job)
+  else {
+   job.end=t
+   job.turn=t-job.a
+   job.wait=job.turn-job.b
+   job.response=job.first-job.a
+  }
+ }
+ const mean=k=>jobs.reduce((s,j)=>s+j[k],0)/jobs.length
+ return {jobs,segments,t,wait:mean('wait'),response:mean('response'),turn:mean('turn'),throughput:jobs.length/t}
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v
+const colors=['#a9bffa','#8bdec5','#ffd58a','#f7a9b7','#c8b3fa','#85d7f0','#c5dc86','#ffc199']
+const scenarios=[[[0,7],[2,4],[4,1],[5,4]],[[0,12],[0,2],[0,1],[0,3]],[[2,2],[7,4],[8,2]]]
+const modes=['FCFS','SJF','SRTF','RR']
+let en=false,mode='SRTF',quantum=2,data=structuredClone(scenarios[0]),model
+const tr=(a,b)=>en?b:a,tag=id=>'<span class="tag" style="--color:'+colors[id]+'">P'+(id+1)+'</span>'
+const row=(arr,type='td',active=false)=>'<tr class="'+(active?'active':'')+'">'+arr.map(x=>'<'+type+'>'+x+'</'+type+'>').join('')+'</tr>'
+const names=()=>[tr('Αναμονή','Waiting'),tr('Απόκριση','Response'),tr('Επιστροφή','Turnaround')]
+function render(){
+ document.documentElement.lang=en?'en':'el'
+ set('lang',tr('English','Ελληνικά'));set('title',tr('Χρονοδρομολόγηση διεργασιών','Process scheduling'))
+ set('subtitle',tr('Άλλαξε τις αφίξεις και τους χρόνους CPU. Σύγκρινε τέσσερις αλγορίθμους στον ίδιο επεξεργαστή.','Edit arrivals and CPU bursts. Compare four algorithms on one processor.'))
+ set('inputs',tr('Διεργασίες','Processes'));set('add',tr('+ Προσθήκη','+ Add'));set('reset',tr('Επαναφορά','Reset'))
+ set('chart',tr('Διάγραμμα Gantt','Gantt chart'));set('next',tr('Βήμα →','Step →'));set('comparison',tr('Σύγκριση μέσων χρόνων','Compare mean times'))
+ $('prev').ariaLabel=tr('Πίσω','Back')
+ const idx=Math.max(0,$('example').selectedIndex)
+ $('example').innerHTML=[tr('Προεκτόπιση','Preemption'),tr('Ταυτόχρονη άφιξη','Simultaneous arrival'),tr('Κενά εκτέλεσης','Idle periods')].map(x=>'<option>'+x+'</option>').join('')
+ $('example').selectedIndex=idx
+ $('modes').innerHTML=modes.map(m=>'<button aria-pressed="'+(mode===m)+'">'+m+'</button>').join('')+'<label>'+tr('Κβάντο RR','RR quantum')+' <input id="quantum" type="number" min="1" max="20" value="'+quantum+'"></label>'
+ for(const btn of $('modes').querySelectorAll('button'))btn.onclick=()=>{mode=btn.textContent;render()}
+ $('quantum').oninput=e=>{quantum=e.target.valueAsNumber;compute()}
+ $('head').innerHTML=row(['PID',tr('Άφιξη','Arrival'),'CPU',''],'th')
+ $('jobs').innerHTML=data.map((j,i)=>row([tag(i),...j.map((v,k)=>'<input aria-label="P'+(i+1)+(k?' burst':' arrival')+'" type="number" min="'+k+'" max="'+(k?30:50)+'" value="'+v+'">'),'<button aria-label="Remove P'+(i+1)+'" '+(data.length===1?'disabled':'')+'>×</button>'])).join('')
+ $('jobs').querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{data[Math.floor(i/2)][i%2]=el.valueAsNumber;compute()})
+ $('jobs').querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{data.splice(i,1);render()})
+ $('add').disabled=data.length>=8
+ compute()
+}
+function compute(){
+ let all
+ try{all=modes.map(m=>schedule(data,m,quantum))}catch{
+  set('err',tr('Ακέραιοι μόνο. Άφιξη 0–50, CPU 1–30, κβάντο 1–20.','Integers only. Arrival 0–50, CPU 1–30, quantum 1–20.'))
+  $('compare').hidden=$('chart').parentNode.hidden=true;return
+ }
+ set('err','');$('compare').hidden=$('chart').parentNode.hidden=false
+ model=all[modes.indexOf(mode)]
+ const {t,segments,jobs}=model
+ $('timeline').innerHTML='<div class="track" style="min-width:'+Math.max(300,...segments.map(s=>34*t/(s.end-s.start)))+'px">'+segments.map(s=>'<div class="block" style="--color:'+(colors[s.id]||'#e3e7ed')+';width:'+100*(s.end-s.start)/t+'%">'+(s.id<0?tr('Κενό','Idle'):'P'+(s.id+1))+'<small>'+s.start+'</small></div>').join('')+'<span class="end">'+t+'</span></div>'
+ $('time').max=t
+ $('metrics').innerHTML=names().map((n,i)=>'<div>'+tr('Μ.Ο. ','Mean ')+n+'<strong>'+[model.wait,model.response,model.turn][i].toFixed(2)+'</strong></div>').join('')
+ $('details').innerHTML=row(['PID',tr('Λήξη','End'),...names()],'th')+jobs.map(j=>row([tag(j.id),j.end,j.wait,j.response,j.turn])).join('')
+ const max=Math.max(1,...all.map(x=>x.wait))
+ $('summary').innerHTML=row(['CPU',...names(),tr('Διεκπεραίωση','Throughput')],'th')+all.map((x,i)=>row([modes[i],x.wait.toFixed(2)+'<div class="bar" style="width:'+100*x.wait/max+'%"></div>',x.response.toFixed(2),x.turn.toFixed(2),x.throughput.toFixed(3)],'td',modes[i]===mode)).join('')
+ set('help',tr('Απόκριση = πρώτη εκτέλεση − άφιξη. Χρόνος επιστροφής = λήξη − άφιξη. Αναμονή = χρόνος επιστροφής − χρόνος CPU. Διεκπεραίωση = πλήθος διεργασιών / χρόνο από το 0 έως την τελευταία λήξη. Κόστος εναλλαγής 0.','Response = first start − arrival. Turnaround = finish − arrival. Waiting = turnaround − burst. Throughput = jobs / elapsed time from zero to last completion. No switching cost.'))
+ step()
+}
+function step(){
+ const t=+$('time').value
+ const i=model.segments.findIndex(s=>s.start<=t&&t<s.end),s=model.segments[i]
+ set('clock','t = '+t+' / '+model.t)
+ $('prev').disabled=t===0;$('next').disabled=t===model.t
+ const block=$('timeline').querySelectorAll('.block')
+ block.forEach((b,k)=>b.style.opacity=k===i||i<0?'1':'.55')
+ if(s){const view=$('timeline').parentNode;view.scrollLeft=Math.max(0,block[i].offsetLeft-view.clientWidth/3)}
+ const waiting=model.jobs.filter(j=>j.a<=t&&j.end>t&&j.id!==s?.id).map(j=>'P'+(j.id+1))
+ set('state',!s?tr('Ολοκληρώθηκαν όλες οι διεργασίες.','All processes completed.'):'CPU · '+(s.id>=0?'P'+(s.id+1):tr('Αδρανής','Idle'))+'   |   '+tr('Σε αναμονή','Waiting')+' · '+(waiting.join(', ')||'∅'))
+}
+function reset(){data=structuredClone(scenarios[$('example').selectedIndex]);quantum=2;$('time').value=0;render()}
+$('example').onchange=$('reset').onclick=reset
+$('add').onclick=()=>{data.push([0,2]);render()}
+$('lang').onclick=()=>{en=!en;render()}
+$('time').oninput=step
+$('next').onclick=()=>{$('time').stepUp();step()}
+$('prev').onclick=()=>{$('time').stepDown();step()}
+render()
+</script></html>

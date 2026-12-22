@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Η μέρα μου · OS-Viz</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#192f2d;font:15px/1.5 system-ui,sans-serif}
+header,main,footer{max-width:1160px;margin:auto;padding:20px 4%}header,.line,nav,.task,.actions,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line,footer{justify-content:space-between}header{border-bottom:1px solid #d5dad1}
+.logo{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:750;letter-spacing:-.7px}.logo i{font-style:normal;background:#164c41;color:#dbfa9a;padding:3px 10px;border-radius:10px;font-size:23px}
+a{color:#196151}h1{font-size:clamp(29px,4vw,43px);letter-spacing:-1.6px;margin:0}h2{font-size:19px;margin:0 0 12px;letter-spacing:-.4px}p{margin:4px 0 16px}small,footer,p{color:#596d67}small{font-size:13px}
+button,input,select,.file{font:inherit;padding:10px 13px;border:1px solid #ccd6cf;background:white;border-radius:10px;color:inherit;min-width:0;max-width:100%}button,.file{font-weight:600;cursor:pointer;font-size:14px}button:hover,.file:hover{border-color:#39876c}button:disabled{opacity:.5;cursor:default}
+.primary,nav button[aria-pressed=true]{background:#164c41;color:white;border-color:#164c41}nav{margin:20px 0;gap:6px}nav button{background:transparent;border-color:transparent}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}.stack{display:grid;gap:16px;min-width:0}
+article{background:white;border:1px solid #dfe4da;border-radius:20px;padding:22px;min-width:0;overflow-wrap:anywhere}
+form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:5px;font-size:13px;font-weight:600;flex:1 1 115px}input,select{width:100%;font-size:16px;font-weight:400}.wide{flex-basis:100%}
+.task{padding:13px 0;border-top:1px solid #e8ece6}.task div{flex:1;min-width:105px}.task small{display:block}.task button{padding:6px 9px;font-size:13px}.task input{width:20px;height:20px;accent-color:#196151}.done{text-decoration:line-through;color:#74817c}
+.hero{background:#153f38;color:white;border:0}.hero p,.hero small{color:#d2e7df}.hero strong{display:block;color:#dcfc9d;font-size:36px;font-variant-numeric:tabular-nums;letter-spacing:-1px}.hero button{color:#143c33;background:#dcfc9d;border:0}.hero button+button{background:#386058;color:white}
+#clock{font-size:52px;line-height:1.25}progress{width:100%;accent-color:#54976e}.notice{color:#9e3f1e;font-size:14px}.hint{padding:14px;border-radius:12px;background:#f2f6ec;margin-top:12px}.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}footer{font-size:13px}footer button,.file{font-size:13px}#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#142f29;color:white;border-radius:12px;padding:12px;z-index:5}
+@media(max-width:790px){.grid{grid-template-columns:1fr}article{padding:16px}nav button{padding:8px 10px}nav{display:grid;grid-template-columns:1fr 1fr}header{padding-bottom:12px}main{padding-top:12px}.task{gap:6px}#clock{font-size:42px}}
+</style>
+<header><div class="logo"><i>✓</i> Η μέρα μου</div><a href="https://oiko06.github.io/OS-Viz/">Εργαστήριο CPU ↗</a></header>
+<main><div class="line"><h1 id="today"></h1><small id="status">Αποθήκευση σε αυτόν τον browser</small></div>
+<nav id="tabs"><button>Εργασίες</button><button>Πλάνο 7 ημερών</button><button>Βαθμοί</button><button>Κοινά έξοδα</button></nav>
+<section class="grid"><div class="stack">
+<article><h2 id="formTitle">Νέα εκκρεμότητα</h2>
+<form id="newTask"><label class="wide">Τι έχεις να κάνεις;<input id="taskName" required maxlength="100" placeholder="π.χ. Λειτουργικά Συστήματα · ασκήσεις RR"></label>
+<label>Προθεσμία<input id="deadline" type="date" required max="2099-12-31"></label>
+<label>Χρόνος (λεπτά)<input id="duration" type="number" min="1" max="10080" value="60" required></label>
+<button class="primary" id="submitTask">Προσθήκη</button><button type="button" id="cancel" hidden>Άκυρο</button></form></article>
+<article><div class="line"><h2>Οι εργασίες μου</h2><select id="filter" aria-label="Φίλτρο"><option>Όλες</option><option>Ανοιχτές</option><option>Ολοκληρωμένες</option></select></div>
+<div id="list"></div></article></div>
+<div class="stack"><article class="hero"><small>Χρόνος που απομένει συνολικά</small><strong id="remaining"></strong><p id="count"></p><progress id="progress" max="1" value="0"></progress><p id="priority"></p><button id="toPlan">Δες το πλάνο →</button></article>
+<article><h2>Συγκέντρωση</h2><select id="focusJob" aria-label="Εργασία χρονομέτρου"></select><strong id="clock" class="num">25:00</strong>
+<div class="actions"><select id="interval" aria-label="Διάρκεια"><option value="25">25 λεπτά</option><option value="50">50 λεπτά</option><option value="5">5 λεπτά</option></select><button class="primary" id="run">Έναρξη</button><button id="clearTimer">Μηδενισμός</button></div><div id="timerNote" aria-live="polite"></div></article></div></section>
+<section hidden class="grid"><article><h2>Κατανομή διαβάσματος</h2><p>Πρώτα οι κοντινότερες προθεσμίες. Η ημέρα παράδοσης περιλαμβάνεται στον διαθέσιμο χρόνο.</p><div id="week"></div></article>
+<div class="stack"><article><h2>Διαθέσιμος χρόνος</h2><label>Λεπτά ανά ημέρα<input id="budget" type="number" min="1" max="960" value="120"></label><div class="hint" id="shortfall"></div></article>
+<article><h2>Ημερολόγιο</h2><p>Κατέβασε τις ανοιχτές προθεσμίες ως ολοήμερες καταχωρίσεις για εισαγωγή σε Google Calendar, Outlook ή Apple Calendar.</p><button id="calendar" class="primary">Εξαγωγή .ics</button></article></div></section>
+<section hidden class="grid"><div class="stack"><article><h2>Μαθήματα και ECTS</h2><form id="grades"><label class="wide">Μάθημα<input id="course" required maxlength="80"></label><label>Βαθμός<input type="number" required id="mark" min="0" max="10" step=".01"></label><label>ECTS<input type="number" required id="weight" value="5" min=".1" max="60" step=".1"></label><button class="primary">Προσθήκη</button></form><div id="gradeList"></div></article>
+<article><h2>Τι χρειάζομαι στην τελική εξέταση;</h2><div class="fields"><label>Βαθμός εργασιών<input id="cw" type="number" min="0" max="10" step=".1" value="8"></label><label>Βαρύτητα (%)<input id="pct" type="number" min="0" max="99" value="30"></label><label>Στόχος<input id="goal" type="number" min="0" max="10" step=".1" value="5"></label></div><div id="needed" class="hint"></div><small>Υπολογισμός με δύο συνιστώσες, χωρίς ξεχωριστή βάση γραπτού.</small></article></div>
+<article class="hero"><small>Μέσος όρος με βάρη ECTS</small><strong id="average"></strong><p id="credits"></p><small>Περιλαμβάνει όλα τα καταχωρισμένα μαθήματα. Η γραμματεία μπορεί να εφαρμόζει διαφορετικούς συντελεστές.</small></article></section>
+<section hidden class="grid"><div class="stack"><article><h2>Μοίρασμα λογαριασμών</h2><p>Πρόσθεσε πρώτα όλη την παρέα, ακόμη κι όσους δεν πλήρωσαν. Όλα τα έξοδα μοιράζονται ισόποσα.</p>
+<form id="people"><label>Όνομα<input id="person" required maxlength="35" placeholder="π.χ. Εγώ"></label><button>Προσθήκη ατόμου</button></form><div id="members"></div></article>
+<article><h2>Νέο έξοδο</h2><form id="costs"><label class="wide">Περιγραφή<input id="reason" maxlength="70" required placeholder="π.χ. Σούπερ μάρκετ"></label><label>Πλήρωσε<select required id="payer"></select></label><label>Ποσό (€)<input type="number" required min=".01" max="999999" step=".01" id="amount"></label><button class="primary" id="pay">Προσθήκη</button></form><div id="bills"></div></article></div>
+<div class="stack"><article class="hero"><small>Συνολικά έξοδα</small><strong id="total"></strong><p id="share"></p></article><article><h2>Ποιος πληρώνει ποιον</h2><div id="settle"></div><button id="copy">Αντιγραφή σύνοψης</button></article></div></section>
+</main><footer><span>Τοπικά δεδομένα · Χωρίς λογαριασμό ή αυτόματο συγχρονισμό</span><div class="actions"><button id="backup">Αντίγραφο JSON</button><label class="file">Επαναφορά JSON<input type="file" id="restore" accept=".json" hidden></label></div></footer><div hidden id="toast" role="status"></div>
+<script id="logic">
+function plan(tasks,days,limit){
+ const ordered=tasks.filter(x=>!x.done).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x}))
+ const week=days.map(day=>{
+  let left=limit
+  const parts=[]
+  for(const x of ordered){
+   const mins=Math.min(x.mins,left)
+   if(mins>0)parts.push({name:x.name,mins,late:day>x.date})
+   left-=mins;x.mins-=mins
+  }
+  return parts
+ })
+ return {week,rest:ordered.reduce((s,x)=>s+x.mins,0)}
+}
+function split(names,bills){
+ const total=bills.reduce((s,x)=>s+x.cents,0),n=names.length
+ const balance=names.map((name,i)=>({name,value:bills.filter(x=>x.who===name).reduce((s,x)=>s+x.cents,0)-Math.floor(total/n)-Number(i<total%n)}))
+ const transfers=[]
+ for(const a of balance.filter(x=>x.value<0))for(const b of balance){
+  if(b.value<=0||a.value===0)continue
+  const cents=Math.min(-a.value,b.value)
+  a.value+=cents;b.value-=cents
+  transfers.push({from:a.name,to:b.name,cents})
+ }
+ return {total,transfers}
+}
+function target(cw,pct,goal){return Math.max(0,Math.ceil((goal*100-cw*pct)*100/(100-pct)-1e-8)/100)}
+</script>
+<script>
+const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v,sections=[...document.querySelectorAll('section')],tabs=[...$('tabs').children]
+function tab(i){sections.forEach((s,j)=>{s.hidden=i!==j;tabs[j].setAttribute('aria-pressed',String(i===j))})}
+tabs.forEach((b,i)=>b.onclick=()=>tab(i));tab(0);$('toPlan').onclick=()=>tab(1)
+const key='oiko06.daily.v1',empty={tasks:[],grades:[],people:[],bills:[],budget:120}
+let db=structuredClone(empty),edit=null,timeout
+const str=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n
+const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
+function valid(d){
+ return d&&['tasks','grades','people','bills'].every(k=>Array.isArray(d[k])&&d[k].length<=5000)&&num(d.budget,1,960)&&Number.isInteger(d.budget)&&
+ d.tasks.every(t=>str(t.name,100)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&new Date(t.date+'T12:00:00Z').toISOString().slice(0,10)===t.date&&num(t.mins,1,10080)&&Number.isInteger(t.mins)&&typeof t.done==='boolean'&&/^[a-z0-9-]{1,60}$/i.test(t.id))&&new Set(d.tasks.map(x=>x.id)).size===d.tasks.length&&
+ d.grades.every(g=>str(g.name,80)&&num(g.mark,0,10)&&num(g.weight,.1,60))&&d.people.every(x=>str(x,35))&&new Set(d.people).size===d.people.length&&d.bills.every(b=>str(b.name,70)&&d.people.includes(b.who)&&num(b.cents,1,99999900)&&Number.isInteger(b.cents))
+}
+try{const stored=JSON.parse(localStorage.getItem(key));if(valid(stored))db=stored}catch{set('status','Η τοπική αποθήκευση δεν είναι διαθέσιμη')}
+function toast(msg){set('toast',msg);$('toast').hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>$('toast').hidden=true,3500)}
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{set('status','Χωρίς μόνιμη αποθήκευση. Πάρε αντίγραφο JSON.')}render()}
+function el(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
+function button(text,fn){const b=el('button',text);b.onclick=fn;return b}
+function item(id,title,info,remove){
+ const row=el('div',''),d=el('div','');row.className='task';d.append(el('b',title),el('small',info));row.append(d)
+ if(remove)row.append(button('×',()=>{if(confirm('Διαγραφή «'+title+'»;')){remove();save()}}))
+ $(id).append(row);return row
+}
+const dateAt=i=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);return d}
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+const fmt=d=>d.toLocaleDateString('el-GR',{weekday:'short',day:'numeric',month:'short'})
+const mins=n=>(n>=60?Math.floor(n/60)+' ώ ':'')+(n%60||n===0?n%60+' λ':'')
+const euros=c=>(c/100).toLocaleString('el-GR',{style:'currency',currency:'EUR'})
+function clearForm(){edit=null;$('newTask').reset();$('deadline').value=iso(dateAt(1));$('cancel').hidden=true;set('submitTask','Προσθήκη');set('formTitle','Νέα εκκρεμότητα')}
+$('cancel').onclick=clearForm;clearForm()
+$('newTask').onsubmit=e=>{
+ e.preventDefault();const name=$('taskName').value.trim();if(!name)return
+ const x={name,date:$('deadline').value,mins:+$('duration').value}
+ if(edit)Object.assign(edit,x);else db.tasks.push({...x,id:crypto.randomUUID(),done:false})
+ clearForm();$('filter').selectedIndex=0;save()
+}
+$('filter').onchange=render
+$('budget').value=db.budget
+$('budget').oninput=e=>{if(e.target.value&&e.target.checkValidity()){db.budget=+e.target.value;save()}}
+$('budget').onchange=()=>$('budget').value=db.budget
+let currentDay
+function render(){
+ currentDay=iso(dateAt(0));set('today',dateAt(0).toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long'}))
+ const ordered=db.tasks.slice().sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)),open=ordered.filter(x=>!x.done)
+ const done=db.tasks.length-open.length
+ set('remaining',mins(open.reduce((s,t)=>s+t.mins,0)));set('count',done+' από '+ordered.length+' ολοκληρώθηκαν');$('progress').value=done/(ordered.length||1)
+ set('priority',open.length?'Πρώτη προθεσμία · '+open[0].name:'Δεν υπάρχουν ανοιχτές εργασίες.')
+ set('list','');const chosen=$('focusJob').value;$('focusJob').replaceChildren(new Option('Ελεύθερη συνεδρία',''))
+ for(const t of open)$('focusJob').add(new Option(t.name,t.id))
+ if(open.some(t=>t.id===chosen))$('focusJob').value=chosen
+ for(const t of ordered){
+  if($('filter').selectedIndex&&$('filter').selectedIndex!==1+Number(t.done))continue
+  const row=item('list',t.name,(t.date===currentDay?'Σήμερα':t.date.split('-').reverse().join('/'))+' · '+mins(t.mins)+(!t.done&&t.date<currentDay?' · Εκπρόθεσμη':''),()=>{if(edit===t)clearForm();db.tasks.splice(db.tasks.indexOf(t),1)})
+  const cb=document.createElement('input');cb.type='checkbox';cb.ariaLabel=t.name;cb.checked=t.done;cb.onchange=()=>{t.done=cb.checked;save()}
+  if(t.done)row.querySelector('b').className='done'
+  row.prepend(cb);row.lastChild.before(button('Αλλαγή',()=>{edit=t;$('taskName').value=t.name;$('duration').value=t.mins;$('deadline').value=t.date;set('formTitle','Επεξεργασία');set('submitTask','Αποθήκευση');$('cancel').hidden=false;$('taskName').focus()}))
+ }
+ if(!$('list').children.length)set('list',ordered.length?'Καμία εργασία με αυτό το φίλτρο.':'Πρόσθεσε μια εργασία με προθεσμία για να εμφανιστεί στο πλάνο σου.')
+ const days=Array.from({length:7},(_,i)=>iso(dateAt(i))),{week,rest}=plan(open,days,db.budget)
+ let late=0;set('week','')
+ week.forEach((parts,i)=>{const box=item('week',fmt(dateAt(i)),mins(parts.reduce((s,x)=>s+x.mins,0))).firstChild
+ for(const part of parts){const line=el('div',part.name+' · '+mins(part.mins)+(part.late?' · μετά την προθεσμία':''));if(part.late){late+=part.mins;line.className='notice'}box.append(line)}})
+ set('shortfall',(late?'Μετά την προθεσμία μέσα στην εβδομάδα: '+mins(late)+'. ':'')+(rest?'Εκτός επταημέρου: '+mins(rest)+'.':late?'':'Όλες οι εργασίες χωρούν εμπρόθεσμα στο επταήμερο.'))
+ $('calendar').disabled=!open.length
+ set('gradeList','');let sum=0,w=0
+ db.grades.forEach((g,i)=>{sum+=g.mark*g.weight;w+=g.weight;item('gradeList',g.name,g.mark+' / 10 · '+g.weight+' ECTS',()=>db.grades.splice(i,1))})
+ set('average',w?(sum/w).toFixed(2):'—');set('credits',db.grades.length+' μαθήματα · '+Number(w.toFixed(2))+' ECTS')
+ set('members','');set('bills','');const selected=$('payer').value;$('payer').replaceChildren()
+ db.people.forEach((name,i)=>{$('payer').add(new Option(name,name));const paid=db.bills.filter(b=>b.who===name).reduce((s,b)=>s+b.cents,0);item('members',name,'Πλήρωσε '+euros(paid),paid?null:()=>db.people.splice(i,1))})
+ if(db.people.includes(selected))$('payer').value=selected
+ $('pay').disabled=!db.people.length
+ db.bills.forEach((b,i)=>item('bills',b.name,b.who+' · '+euros(b.cents),()=>db.bills.splice(i,1)))
+ const {total,transfers}=split(db.people,db.bills),n=db.people.length
+ set('total',euros(total));set('share',n?n+' άτομα · '+euros(Math.floor(total/n))+(total%n?' + 0,01 € για τα πρώτα '+total%n+' άτομα':'')+' ανά άτομο':'Πρόσθεσε τα άτομα της παρέας.')
+ set('settle','');for(const t of transfers)$('settle').append(el('p',t.from+' → '+t.to+' · '+euros(t.cents)))
+ if(!transfers.length)set('settle','Δεν υπάρχουν οφειλές.')
+}
+function addForm(id,fn){$(id).onsubmit=e=>{e.preventDefault();if(fn()!==false){e.target.reset();save()}}}
+addForm('grades',()=>{const name=$('course').value.trim();if(!name)return false;db.grades.push({name,mark:+$('mark').value,weight:+$('weight').value})})
+addForm('people',()=>{const name=$('person').value.trim();if(!name||db.people.includes(name)){toast('Χρειάζεται διαφορετικό όνομα.');return false}db.people.push(name)})
+addForm('costs',()=>{const name=$('reason').value.trim();if(!name)return false;db.bills.push({name,who:$('payer').value,cents:Math.round(100*$('amount').value)})})
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('Σύνολο '+$('total').innerText+'\n'+$('settle').innerText);toast('Η σύνοψη αντιγράφηκε.')}catch{toast('Επίλεξε το κείμενο για αντιγραφή.')}}
+function calc(){
+ const inputs=['cw','pct','goal'].map($)
+ if(inputs.some(x=>!x.value||!x.checkValidity()))return set('needed','Έλεγξε τις τιμές.')
+ const t=target(...inputs.map(x=>+x.value))
+ set('needed',t>10?'Ο στόχος απαιτεί βαθμό πάνω από 10.':'Ελάχιστος βαθμός εξέτασης: '+t.toFixed(2)+' / 10')
+}
+for(const id of ['cw','pct','goal'])$(id).oninput=calc
+function download(name,content,type){
+ const a=el('a','');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('backup').onclick=()=>download('daily-'+currentDay+'.json',JSON.stringify(db),'application/json')
+$('restore').onchange=async e=>{
+ try{const file=e.target.files[0];if(!file||file.size>3000000)throw Error()
+ const d=JSON.parse(await file.text());if(!valid(d))throw Error()
+ if(confirm('Να αντικατασταθούν τα τρέχοντα δεδομένα με το αντίγραφο;')){db=d;clearForm();resetTimer();$('budget').value=d.budget;save()}}
+ catch{toast('Μη έγκυρο αρχείο αντιγράφου.')}finally{e.target.value=''}
+}
+$('calendar').onclick=()=>{
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OS-Viz//Daily//EL']
+ for(const t of db.tasks.filter(t=>!t.done)){
+ const title=t.name.replace(/[\r\n]/g,' ').replace(/[\\;,]/g,c=>'\\'+c)
+ lines.push('BEGIN:VEVENT','UID:'+t.id+'@os-viz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+t.date.replaceAll('-',''),'SUMMARY:'+title,'END:VEVENT')
+ }
+ lines.push('END:VCALENDAR','')
+ const enc=new TextEncoder()
+ const folded=lines.map(line=>{let out='',len=0;for(const c of line){const n=enc.encode(c).length;if(len+n>74){out+='\r\n ';len=1}out+=c;len+=n}return out})
+ download('deadlines.ics',folded.join('\r\n'),'text/calendar')
+}
+let end=0,left=1500000,job=''
+function resetTimer(){end=0;left=+$('interval').value*60000;job='';$('focusJob').disabled=false;set('timerNote','');set('run','Έναρξη');tick()}
+function tick(){
+ if(iso(dateAt(0))!==currentDay)render()
+ if(end)left=Math.max(0,end-Date.now())
+ const n=Math.ceil(left/1000);set('clock',String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'))
+ if(end&&!left){
+  const task=db.tasks.find(x=>x.id===job&&!x.done),amount=+$('interval').value
+  resetTimer();toast('Ο χρόνος τελείωσε.');set('timerNote','Η συνεδρία τελείωσε. ')
+  if(task)$('timerNote').append(button('Καταχώριση '+amount+' λεπτών',()=>{if(task.mins<=amount)task.done=true;else task.mins-=amount;set('timerNote','Καταχωρίστηκε.');save()}))
+ }
+}
+$('run').onclick=()=>{if(end){tick();if(!end)return;end=0;set('run','Συνέχεια')}else{set('timerNote','');job=$('focusJob').value;$('focusJob').disabled=true;end=Date.now()+left;set('run','Παύση')}}
+$('interval').onchange=$('clearTimer').onclick=resetTimer
+calc();render();setInterval(tick,400)
+</script></html>

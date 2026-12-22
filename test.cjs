@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict')
+const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8')
+const schedule=require('node:vm').runInNewContext(html.split('<script id="scheduler">')[1].split('</script>')[0]+';schedule')
+const jobs=[[0,7],[2,4],[4,1],[5,4]]
+for(const [mode,order,wait] of [['FCFS','0123',4.75],['SJF','0213',4],['SRTF','012130',3],['RR','010213030',5]]){
+ const x=schedule(jobs,mode)
+ console.log(mode,x.segments.map(s=>s.id).join(''),x.wait)
+ assert.equal(x.wait,wait)
+ assert.equal(x.segments.map(s=>s.id).join(''),order)
+}
+assert.equal(schedule([[2,2],[7,4],[8,2]],'SRTF').t,13)
+assert.equal(schedule([[0,4],[2,1]],'RR').jobs[1].first,2)
+assert.throws(()=>schedule([[0,1]],'RR',0))
+for(let n=1;n<=8;n++)for(const mode of ['FCFS','SJF','SRTF','RR'])for(let q=1;q<=20;q++){
+ const x=schedule(Array.from({length:n},(_,i)=>[(i*7+q)%13,1+(i*q)%30]),mode,q)
+ let time=0
+ for(const s of x.segments){
+  assert.equal(s.start,time)
+  assert.ok(s.end>time)
+  if(s.id>=0)assert.ok(x.jobs[s.id].a<=time)
+  time=s.end
+ }
+ assert.equal(time,x.t)
+ for(const j of x.jobs){
+  assert.equal(x.segments.filter(s=>s.id===j.id).reduce((a,s)=>a+s.end-s.start,0),j.b)
+  assert.ok(j.wait>=j.response&&j.response>=0)
+ }
+}
+console.log('All scheduling checks passed')
+const daily = require('node:fs').readFileSync(__dirname+'/daily.html','utf8')
+const {plan,split,target}=require('node:vm').runInNewContext(daily.split('<script id="logic">')[1].split('</script>')[0]+';({plan,split,target})')
+assert.equal(target(8,30,5),3.72)
+assert.equal(target(10,80,5),0)
+const week=plan([{name:'B',date:'2026-01-02',mins:100},{name:'A',date:'2026-01-01',mins:130}],['2026-01-01','2026-01-02'],100)
+assert.equal(week.week[0][0].name,'A')
+assert.equal(week.week[1][0].late,true)
+assert.equal(week.rest,30)
+for(let n=2;n<10;n++)for(let amount=1;amount<=1000;amount++){
+ const people=Array.from({length:n},(_,i)=>String(i))
+ const {transfers}=split(people,[{who:'0',cents:amount}])
+ assert.equal(transfers.reduce((s,t)=>s+t.cents,0),amount-Math.ceil(amount/n))
+}
+console.log('Planner, grade and cost checks passed')
