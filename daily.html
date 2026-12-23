@@ -99,7 +99,9 @@ form,.fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:
 <article><h2>Συντήρηση και λήξεις</h2><label>Τρέχουσα ένδειξη (km)<input id="odo" type="number" min="0" max="9999999"></label>
 <div id="maintenance"></div><form id="serviceForm"><label class="wide">Υποχρέωση<input name="name" list="kinds" maxlength="60" required placeholder="π.χ. ΚΤΕΟ"></label><datalist id="kinds"><option>ΚΤΕΟ</option><option>Ασφάλεια</option><option>Service</option><option>Αλλαγή λαδιών</option></datalist>
 <label>Ημερομηνία<input name="date" type="date" min="2000-01-01" max="2099-12-31"></label><label>Όριο km<input name="km" type="number" min="1" max="9999999"></label><button class="primary">Προσθήκη</button></form>
-<small>Εισάγεις εσύ τα όρια. Εμφανίζεται ένδειξη εντός της εφαρμογής αν απομένουν έως 30 ημέρες ή 1.000 km.</small></article>
+<small>Εισάγεις εσύ τα όρια. Εμφανίζεται ένδειξη εντός της εφαρμογής αν απομένουν έως 30 ημέρες ή 1.000 km.</small>
+<div class="line"><button type="button" id="serviceCalendar" disabled>Εξαγωγή σε ημερολόγιο (.ics)</button></div>
+<small>Περιλαμβάνει όλες τις υποχρεώσεις με ημερομηνία, ακόμη και όσες έχουν λήξει. Εισάγεις το αρχείο στο ημερολόγιό σου. Οι αλλαγές δεν συγχρονίζονται αυτόματα.</small></article>
 </div></div></section>
 <section hidden id="classes">
 <div class="line"><h2>Ωρολόγιο πρόγραμμα</h2><div class="actions"><button id="backWeek" aria-label="Προηγούμενη εβδομάδα">←</button><button id="nowWeek">Σήμερα</button><button id="nextWeek" aria-label="Επόμενη εβδομάδα">→</button></div></div>
@@ -197,6 +199,28 @@ function scheduleDay(rows,date){
   return {...x,free,collision:active.some((y,j)=>j!==i&&x.from<y.to&&x.to>y.from)}
  })
  return {slots,total,gap,conflicts}
+}
+function maintenanceCalendar(service,now=new Date()){
+ const dated=service.filter(x=>x.date)
+ if(!dated.length)return []
+ const stamp=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OS-Viz//Maintenance//EL']
+ const counts=new Map()
+ for(const {date,name,km} of dated){
+  const day=date.replaceAll('-','')
+  const title=name.replace(/[\x00-\x1f\x7f]/g,' ').trim()||'Συντήρηση'
+  // Preserve identity across reordering while allowing identical entries.
+  const key=day+'-'+km+'-'+encodeURIComponent(title.replace(/[\uD800-\uDFFF]/gu,'�'))
+  const count=(counts.get(key)||0)+1
+  counts.set(key,count)
+  lines.push('BEGIN:VEVENT','UID:service-'+key+'-'+count+'@os-viz','DTSTAMP:'+stamp,
+   'DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+shiftDay(date,1).replaceAll('-',''),
+   'SUMMARY:'+title.replace(/[\\;,]/g,c=>'\\'+c))
+  if(km)lines.push('DESCRIPTION:Όριο χιλιομέτρων '+km+' km')
+  lines.push('TRANSP:TRANSPARENT','END:VEVENT')
+ }
+ lines.push('END:VCALENDAR','')
+ return lines
 }
 function validTools(v){
  const range=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
@@ -461,8 +485,13 @@ $('serviceForm').onsubmit=e=>{
  if(!x.name||!(x.km||x.date))return toast('Συμπλήρωσε όνομα και τουλάχιστον ένα όριο.')
  db.tools.service.push(x);e.target.reset();save()
 }
+$('serviceCalendar').onclick=()=>{
+ const lines=maintenanceCalendar(db.tools.service)
+ if(lines.length)writeCalendar(lines,'maintenance.ics')
+}
 function drawCar(){
  const v=db.tools
+ $('serviceCalendar').disabled=!v.service.some(x=>x.date)
  for(const id of ['routes','maintenance','fuelRows'])set(id,'')
  $('odo').value=v.odo||''
  const measure=efficiency(v.fuel)
