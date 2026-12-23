@@ -6,7 +6,9 @@
 
 [Car costs](https://oiko06.github.io/OS-Viz/daily.html#car) · [Weekly timetable](https://oiko06.github.io/OS-Viz/daily.html#classes)
 
-Compare trip scenarios using one-way distance, tolls, fuel and parking. Passenger shares exclude the optional wear estimate. Fuel economy uses all refills after the first full tank through the last full tank. Enter your own maintenance dates and odometer thresholds. Reminders appear in the app only.
+Compare trip scenarios using one-way distance, tolls, fuel and parking. Passenger shares exclude the optional wear estimate. Fuel economy uses all refills after the first full tank through the last full tank. Enter your own maintenance dates and odometer thresholds. The dashboard flags approaching deadlines locally.
+
+Choose **Εξαγωγή σε ημερολόγιο (.ics)** in the vehicle section to download **maintenance.ics**. Import it into your calendar for one all-day event per dated entry, including past dates. A mileage limit appears in the event description. Mileage-only entries stay in the app. The button is disabled if no entry has a date. The file is a snapshot with no alarms or automatic updates. Check for duplicate events before reimporting.
 
 Course meetings can repeat weekly or every other week from the first class through the inclusive end date. Overlapping classes are flagged and counted only once in teaching time. Export the displayed week as an ICS file in local time. No university or vehicle data is fetched automatically.
 
