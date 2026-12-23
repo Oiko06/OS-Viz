@@ -104,3 +104,43 @@ assert.ok(output.text.endsWith('END:VCALENDAR\r\n'))
 assert.ok(output.text.split('\r\n').every(line=>Buffer.byteLength(line)<=75))
 assert.equal(output.text.replace(/\r\n /g,''),special.join('\r\n'))
 console.log('Maintenance calendar checks passed')
+
+// Exercise the real button handler and redraw after changing or restoring the list.
+{
+ const vm=require('node:vm')
+ const ui=daily.slice(daily.indexOf("$('serviceCalendar').onclick"),daily.indexOf('function monday()'))
+ const logic=daily.split('<script id="logic">')[1].split('</script>')[0]
+ const controls={serviceCalendar:{},odo:{},measured:{}}
+ const files=[]
+ const context=vm.createContext({
+  TextEncoder,db:{tools:{routes:[],fuel:[],service:[mileage],odo:0}},
+  $:id=>controls[id],currentDay:'2027-01-01',shortDate:d=>d,
+  item:()=>({classList:{add(){}}}),set(){},drawTrip(){},
+  download:(name,text,type)=>files.push({name,text,type})
+ })
+ vm.runInContext([logic,writer,ui].join('\n'),context)
+ const button=controls.serviceCalendar
+ function checkExport(disabled){
+  context.drawCar()
+  assert.equal(button.disabled,disabled)
+  const before=files.length
+  button.onclick()
+  assert.equal(files.length,before+(disabled?0:1))
+ }
+ checkExport(true)
+ context.db.tools.service.push({...leap,name:'Αλλαγή',date:'2027-03-28'})
+ checkExport(false)
+ assert.equal(files[0].name,'maintenance.ics')
+ assert.equal(files[0].type,'text/calendar')
+ assert.ok(files[0].text.includes('DTSTART;VALUE=DATE:20270328\r\nDTEND;VALUE=DATE:20270329'))
+ assert.ok(!files[0].text.includes('SUMMARY:Service'))
+ context.db.tools.service.pop()
+ checkExport(true)
+ context.db={tools:{routes:[],fuel:[],service:[year],odo:0}}
+ checkExport(false)
+ assert.ok(files[1].text.includes('SUMMARY:Ασφάλεια'))
+ assert.ok(!files[1].text.includes('SUMMARY:Αλλαγή'))
+ context.db.tools.service=[]
+ checkExport(true)
+ console.log('Maintenance export controls passed')
+}
