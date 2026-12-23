@@ -73,3 +73,34 @@ assert.equal(testDay.conflicts,1)
 assert.equal(scheduleDay(classes,'2027-01-11').slots.length,0)
 assert.equal(scheduleDay(classes,'2027-02-15').slots.length,0)
 console.log('Travel and timetable checks passed')
+
+const calendar=require('node:vm').runInNewContext(daily.split('<script id="logic">')[1].split('</script>')[0]+';maintenanceCalendar')
+const mileage={name:'Service',date:'',km:10000}
+const leap={name:'ΚΤΕΟ',date:'2028-02-29',km:35000}
+const year={name:'Ασφάλεια',date:'2026-12-31',km:0}
+assert.equal(calendar([]).length,0)
+assert.equal(calendar([mileage]).length,0)
+const events=calendar([mileage,leap,year,leap],new Date('2026-12-23T12:34:56Z'))
+assert.equal(events.filter(x=>x==='BEGIN:VEVENT').length,3)
+assert.equal(events.filter(x=>x==='END:VEVENT').length,3)
+for(const line of ['DTSTAMP:20261223T123456Z','DTSTART;VALUE=DATE:20280229',
+ 'DTEND;VALUE=DATE:20280301','DTEND;VALUE=DATE:20270101','DESCRIPTION:Όριο χιλιομέτρων 35000 km'])
+ assert.ok(events.includes(line),line)
+assert.equal(events.filter(x=>x.startsWith('DESCRIPTION:')).length,2)
+assert.ok(!events.join('').includes('10000 km'))
+const ids=lines=>lines.filter(x=>x.startsWith('UID:')).sort()
+assert.equal(new Set(ids(events)).size,3)
+assert.deepEqual(ids(events),ids(calendar([year,leap,leap])))
+const title='Έλεγχος, Α; Β\\Γ\r\nBEGIN:VEVENT '+'Ω'.repeat(30)
+const special=calendar([{...leap,name:title}])
+assert.ok(special.includes('SUMMARY:Έλεγχος\\, Α\\; Β\\\\Γ  BEGIN:VEVENT '+'Ω'.repeat(30)))
+let output
+const writer=daily.slice(daily.indexOf('function writeCalendar('),daily.indexOf('\n}',daily.indexOf('function writeCalendar('))+2)
+require('node:vm').runInNewContext(writer+';writeCalendar(lines,"maintenance.ics")',
+ {TextEncoder,lines:special,download:(name,text,type)=>{output={name,text,type}}})
+assert.equal(output.type,'text/calendar')
+assert.equal(output.name,'maintenance.ics')
+assert.ok(output.text.endsWith('END:VCALENDAR\r\n'))
+assert.ok(output.text.split('\r\n').every(line=>Buffer.byteLength(line)<=75))
+assert.equal(output.text.replace(/\r\n /g,''),special.join('\r\n'))
+console.log('Maintenance calendar checks passed')
