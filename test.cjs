@@ -73,3 +73,74 @@ assert.equal(testDay.conflicts,1)
 assert.equal(scheduleDay(classes,'2027-01-11').slots.length,0)
 assert.equal(scheduleDay(classes,'2027-02-15').slots.length,0)
 console.log('Travel and timetable checks passed')
+
+const calendar=require('node:vm').runInNewContext(daily.split('<script id="logic">')[1].split('</script>')[0]+';maintenanceCalendar')
+const mileage={name:'Service',date:'',km:10000}
+const leap={name:'ΚΤΕΟ',date:'2028-02-29',km:35000}
+const year={name:'Ασφάλεια',date:'2026-12-31',km:0}
+assert.equal(calendar([]).length,0)
+assert.equal(calendar([mileage]).length,0)
+const events=calendar([mileage,leap,year,leap],new Date('2026-12-23T12:34:56Z'))
+assert.equal(events.filter(x=>x==='BEGIN:VEVENT').length,3)
+assert.equal(events.filter(x=>x==='END:VEVENT').length,3)
+for(const line of ['DTSTAMP:20261223T123456Z','DTSTART;VALUE=DATE:20280229',
+ 'DTEND;VALUE=DATE:20280301','DTEND;VALUE=DATE:20270101','DESCRIPTION:Όριο χιλιομέτρων 35000 km'])
+ assert.ok(events.includes(line),line)
+assert.equal(events.filter(x=>x.startsWith('DESCRIPTION:')).length,2)
+assert.ok(!events.join('').includes('10000 km'))
+const ids=lines=>lines.filter(x=>x.startsWith('UID:')).sort()
+assert.equal(new Set(ids(events)).size,3)
+assert.deepEqual(ids(events),ids(calendar([year,leap,leap])))
+const title='Έλεγχος, Α; Β\\Γ\r\nBEGIN:VEVENT '+'Ω'.repeat(30)
+const special=calendar([{...leap,name:title}])
+assert.ok(special.includes('SUMMARY:Έλεγχος\\, Α\\; Β\\\\Γ  BEGIN:VEVENT '+'Ω'.repeat(30)))
+let output
+const writer=daily.slice(daily.indexOf('function writeCalendar('),daily.indexOf('\n}',daily.indexOf('function writeCalendar('))+2)
+require('node:vm').runInNewContext(writer+';writeCalendar(lines,"maintenance.ics")',
+ {TextEncoder,lines:special,download:(name,text,type)=>{output={name,text,type}}})
+assert.equal(output.type,'text/calendar')
+assert.equal(output.name,'maintenance.ics')
+assert.ok(output.text.endsWith('END:VCALENDAR\r\n'))
+assert.ok(output.text.split('\r\n').every(line=>Buffer.byteLength(line)<=75))
+assert.equal(output.text.replace(/\r\n /g,''),special.join('\r\n'))
+console.log('Maintenance calendar checks passed')
+
+// Exercise the real button handler and redraw after changing or restoring the list.
+{
+ const vm=require('node:vm')
+ const ui=daily.slice(daily.indexOf("$('serviceCalendar').onclick"),daily.indexOf('function monday()'))
+ const logic=daily.split('<script id="logic">')[1].split('</script>')[0]
+ const controls={serviceCalendar:{},odo:{},measured:{}}
+ const files=[]
+ const context=vm.createContext({
+  TextEncoder,db:{tools:{routes:[],fuel:[],service:[mileage],odo:0}},
+  $:id=>controls[id],currentDay:'2027-01-01',shortDate:d=>d,
+  item:()=>({classList:{add(){}}}),set(){},drawTrip(){},
+  download:(name,text,type)=>files.push({name,text,type})
+ })
+ vm.runInContext([logic,writer,ui].join('\n'),context)
+ const button=controls.serviceCalendar
+ function checkExport(disabled){
+  context.drawCar()
+  assert.equal(button.disabled,disabled)
+  const before=files.length
+  button.onclick()
+  assert.equal(files.length,before+(disabled?0:1))
+ }
+ checkExport(true)
+ context.db.tools.service.push({...leap,name:'Αλλαγή',date:'2027-03-28'})
+ checkExport(false)
+ assert.equal(files[0].name,'maintenance.ics')
+ assert.equal(files[0].type,'text/calendar')
+ assert.ok(files[0].text.includes('DTSTART;VALUE=DATE:20270328\r\nDTEND;VALUE=DATE:20270329'))
+ assert.ok(!files[0].text.includes('SUMMARY:Service'))
+ context.db.tools.service.pop()
+ checkExport(true)
+ context.db={tools:{routes:[],fuel:[],service:[year],odo:0}}
+ checkExport(false)
+ assert.ok(files[1].text.includes('SUMMARY:Ασφάλεια'))
+ assert.ok(!files[1].text.includes('SUMMARY:Αλλαγή'))
+ context.db.tools.service=[]
+ checkExport(true)
+ console.log('Maintenance export controls passed')
+}
